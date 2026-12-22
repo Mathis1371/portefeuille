@@ -49,7 +49,7 @@ let CO = null;
 const courbeHTML = '<section class="courbe" id="courbe"><p class="note attente">Chargement de la courbe…</p></section>';
 async function courbe(t, ops = [], pru = null) {
   const box = $('#courbe', dlg), moi = CO = { t, ops, pru }; if (!box) return; if (H[t] && serieEUR(t).length > 2) dessineCourbe();
-  await chargeHisto([t]); if (CO !== moi || !box.isConnected) return; dessineCourbe();
+  await chargeHisto([t]); if (CO !== moi || !box.isConnected) return; dessineCourbe(); if (FO === t) remplitFiche(t);
 }
 function dessineCourbe() {
   const box = $('#courbe', dlg), { t, ops, pru } = CO, mois = +(U.co || 12), tout = serieEUR(t), n = tout.at(-1)?.[0], s = tout.filter(p => p[0] >= n - mois * 30.5);
@@ -81,7 +81,7 @@ function openCote(t) {
   const p = held(book()).find(x => cle(x.asset) === t); if (p) return openAsset(`${p.acc}|${p.asset}`);
   const m = M[t]; if (!m) return; const f = ficheDe(t), hb = m.h ? m.p / m.h - 1 : null, s = serieEUR(t), bas = s.length > 2 ? Math.min(...s.map(q => q[1])) : null;
   open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${cls(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div>${factRes(t)}</dl>${courbeHTML}
-    ${f.type === 'Action' ? ratios(t) : ''}<div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button></div></div>`, true); courbe(t);
+    ${f.type === 'Action' ? ratios(t) : ''}<div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button>${f.type === 'Action' ? `<button class="btn soft" data-act="comparer" data-v="${esc(t)}">Comparer</button>` : ''}</div>${f.type === 'Action' ? fichesHTML : ''}</div>`, true); FO = null; if (f.type === 'Action') suiteFiche(t); courbe(t);
 }
 function acheteCote(t) {
   const id = Object.keys(S.assets).find(i => cle(i) === t); openOp({ type: 'achat', asset: id || '+', ...(U.acc === 'ALL' && US.test(t) ? { acc: 'CTO' } : {}) });
