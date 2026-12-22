@@ -505,7 +505,7 @@ const PAGES = {
       <select id="opy" aria-label="Année"><option value="">Toutes les années</option>${ys.map(y => `<option ${U.opY === y ? 'selected' : ''}>${y}</option>`).join('')}</select><span class="sp"></span><button class="btn soft" data-act="csv">Exporter en CSV</button></div><div id="opl"></div>`;
   },
   dividendes(F, b) {
-    const bloc = divBloc(F), dv = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc)); if (!dv.length) return `${bloc}<div class="empty"><p>${U.acc === 'CRYPTO' ? 'Les cryptos ne versent pas de dividendes.' : 'Aucun dividende enregistré sur ce compte.'}</p>${U.acc === 'CRYPTO' ? '' : '<button class="btn main" data-act="add" data-v="dividende">Ajouter un dividende</button>'}</div>`;
+    const bloc = divBloc(F) + calDiv(F), dv = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc)); if (!dv.length) return `${bloc}<div class="empty"><p>${U.acc === 'CRYPTO' ? 'Les cryptos ne versent pas de dividendes.' : 'Aucun dividende enregistré sur ce compte.'}</p>${U.acc === 'CRYPTO' ? '' : '<button class="btn main" data-act="add" data-v="dividende">Ajouter un dividende</button>'}</div>`;
     const ys = [...new Set(dv.map(o => o.date.slice(0, 4)))].sort(), y = ys.includes(U.divY) ? U.divY : ys.at(-1), sum = (f) => dv.filter(f).reduce((s, o) => s + o.amount, 0), of = o => o.date.startsWith(y);
     const as = [...new Set(dv.filter(of).map(o => o.acc + '|' + o.asset))].map(k => { const [a, id] = k.split('|'); return { a, id, m: MOIS.map((_, i) => sum(o => of(o) && o.acc === a && o.asset === id && +o.date.slice(5, 7) === i + 1)) }; }).sort((p, q) => q.m.reduce((s, v) => s + v) - p.m.reduce((s, v) => s + v));
     const int = S.ops.filter(o => o.type === 'interet' && F.includes(o.acc)).reduce((s, o) => s + o.amount, 0), n2 = v => discret ? CACHE : N2.format(v), c = v => v ? n2(v) : '<span class="muted">·</span>';
@@ -738,7 +738,8 @@ function rapproche() {
     }
   }
   /* net estimé d'après ce qui a vraiment été reçu : même titre, sinon même compte */
-  for (const d of out) { const c = Object.values(nets).filter(n => n.acc === d.acc).map(n => n.r).sort((a, b) => a - b), q = nets[d.k]?.r ?? c[c.length >> 1] ?? (d.acc === 'PEA' ? 1 : .7); d.net = Math.max(.01, +(d.brut * Math.min(1.05, Math.max(.2, q))).toFixed(2)); }
+  out.ratio = (k, acc) => { const c = Object.values(nets).filter(n => n.acc === acc).map(n => n.r).sort((a, b) => a - b), q = nets[k]?.r ?? c[c.length >> 1] ?? (acc === 'PEA' ? 1 : .7); return Math.min(1.05, Math.max(.2, q)); };
+  for (const d of out) d.net = Math.max(.01, +(d.brut * out.ratio(d.k, d.acc)).toFixed(2));
   return out;
 }
 const divOp = d => ({ id: 'd-' + d.key, date: d.pay, type: 'dividende', acc: d.acc, asset: d.asset, amount: d.net, auto: true, note: `Montant estimé : ${qtyV(d.qty)} × ${prixE(d.brut / d.qty)} brut` });

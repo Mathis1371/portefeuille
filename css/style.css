@@ -432,3 +432,17 @@ body,.band,.sheet,dialog{transition:background-color .25s}
 }
 @media(prefers-reduced-motion:no-preference){.valeurs li{animation:none}}
 @media print{.valeurs,.nav{display:none}}
+
+/* dividendes des 12 prochains mois */
+.caldiv{margin-bottom:46px}
+.mois{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:22px 28px;margin:18px 0}
+.mois>li>p{display:flex;justify-content:space-between;gap:8px}.mois>li>p b{font-weight:650}
+.mois .track{display:block;height:6px;border-radius:3px;background:var(--wash);margin:6px 0 4px;overflow:hidden}.mois .track i{display:block;height:100%;border-radius:3px;background:var(--brand)}
+.mois li li{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:14px}.mois .lk{font-weight:400}.mois small{display:block;font-size:13px;color:var(--muted)}
+.mois li li>span:first-child{position:relative;padding-left:16px;min-width:0}
+.mois li li>span:first-child::before,.pt{content:"";width:8px;height:8px;border-radius:50%;border:2px solid var(--brand)}
+.mois li li>span:first-child::before{position:absolute;left:0;top:5px}
+.mois .sur>span:first-child::before,.pt.sur{background:var(--brand)}
+.pt{display:inline-block;margin-right:6px}.pt.est{margin-left:10px}
+.rien{color:var(--faint)}
+@media(max-width:720px){.caldiv{margin-bottom:28px}.mois{grid-template-columns:1fr;gap:16px}.mois .rien{display:none}.mois li li{min-height:40px;align-items:center}}

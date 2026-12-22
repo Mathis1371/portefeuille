@@ -100,3 +100,26 @@ function mesValeurs(F, b) {
   const l = held(b).filter(p => F.includes(p.acc) && M[cle(p.asset)]?.c != null).map(p => { const m = M[cle(p.asset)]; return { p, m, g: p.value - p.value / (1 + m.c / 100), j: dujour(m) }; }).sort((x, y) => y.j - x.j || Math.abs(y.g) - Math.abs(x.g)); if (l.length < 2) return '';
   return `<section class="valeurs neuf" aria-label="Tes valeurs"><ul>${l.map(({ p, m, g, j }) => `<li><button data-act="asset" data-v="${p.acc}|${p.asset}"><span class="vn">${esc(A(p.asset).name)}</span>${mini(cle(p.asset), 120, 34) || '<span class="mini"></span>'}<span class="vj"><b class="${j ? cls(m.c) : 'muted'}">${varPct(m.c)}</b><span>${j ? eurS(g) : dShort(m.t)}</span></span></button></li>`).join('')}</ul></section>`;
 }
+
+/* ---------- dividendes des 12 prochains mois ----------
+   Annoncés : date et montant connus. Estimés : ceux de l'année écoulée, décalés d'un an, pour les titres encore détenus.
+   Un titre qui verse au moins trois fois par an est estimé à son dernier montant, les autres au montant du même versement. */
+const unAn = (d, k = 1) => `${+d.slice(0, 4) + k}${d.slice(4)}`;
+function prevision(F) {
+  const t = today(), fin = unAn(t), out = dividendes(F).filter(d => d.pay > t && d.pay <= fin && !d.op).map(d => ({ ...d, sur: true })), ratio = unefois('div', rapproche).ratio;
+  for (const p of held(book()).filter(p => F.includes(p.acc) && A(p.asset).type !== 'Crypto')) {
+    const c = cle(p.asset), l = (S.divs || []).filter(x => x.t === c && x.v > 0 && x.pay).sort((a, b) => a.pay < b.pay ? -1 : 1); if (!l.length) continue;
+    const der = l.at(-1), an = l.filter(x => jours(x.pay, der.pay) < 350), regulier = an.length >= 3;
+    for (const x of an) { const pay = unAn(x.pay); if (pay <= t || pay > fin || l.some(y => jours(y.pay, pay) < 45)) continue; const y = regulier ? der : x, brut = p.qty * y.v / (y.cur === 'USD' ? S.fx.p : 1); out.push({ acc: p.acc, asset: p.asset, qty: p.qty, pay, brut, net: +(brut * ratio(p.acc + '|' + p.asset, p.acc)).toFixed(2), sur: false }); }
+  }
+  return out.sort((a, b) => a.pay < b.pay ? -1 : 1);
+}
+function calDiv(F) {
+  if (!S.divs || !F.some(a => a !== 'CRYPTO')) return ''; const l = prevision(F); if (!l.length) return '';
+  const som = a => a.reduce((s, d) => s + d.net, 0), tot = som(l), sur = som(l.filter(d => d.sur)), t = today(), recu = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date > unAn(t, -1) && o.date <= t).reduce((s, o) => s + o.amount, 0);
+  const ms = []; for (let m = t.slice(0, 7); m <= unAn(t).slice(0, 7); m = nextMonth(m)) ms.push(m); if (!l.some(d => d.pay.startsWith(ms.at(-1)))) ms.pop();
+  const mx = Math.max(...ms.map(m => som(l.filter(d => d.pay.startsWith(m)))));
+  return `<section class="block caldiv neuf"><div class="head"><h2>Tes 12 prochains mois</h2></div><p class="lead">Environ <b>${eur(tot)}</b> net attendus${recu ? `, contre <b>${eur(recu)}</b> reçus sur les 12 derniers mois` : ''}.</p>
+    <ol class="mois">${ms.map(m => { const d = l.filter(x => x.pay.startsWith(m)), s = som(d); return `<li${d.length ? '' : ' class="rien"'}><p><b>${cap(mShort(m))}</b><span class="num">${d.length ? eur(s) : '–'}</span></p><span class="track"><i style="width:${mx ? s / mx * 100 : 0}%"></i></span>${d.length ? `<ul>${d.map(x => `<li class="${x.sur ? 'sur' : 'est'}"><span><button class="lk" data-act="asset" data-v="${x.acc}|${x.asset}">${esc(A(x.asset).name)}</button><small>${x.sur ? 'le' : 'vers le'} ${x.pay.endsWith('-01') ? '1er' : +x.pay.slice(8)}</small></span><span class="num">${eur(x.net)}</span></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ol>
+    <p class="note"><span class="pt sur"></span>Annoncé : ${eur(sur)}. <span class="pt est"></span>Estimé : ${eur(tot - sur)}, d'après les dividendes versés sur un an et les titres que tu détiens aujourd'hui. Une entreprise peut changer la date ou le montant.</p></section>`;
+}
