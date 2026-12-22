@@ -109,7 +109,7 @@ const SOUCIS = {
   cle: "GitHub refuse la clé : elle a expiré ou elle a été supprimée. Crée-en une autre et colle-la ici.",
   droits: "La clé n'a pas le droit d'écrire. Elle doit viser le projet portefeuille-donnees, avec « Contents » en « Read and write ».",
   fichier: "Le fichier en ligne est illisible. Rien n'a été remplacé, ni en ligne, ni ici.",
-  vide: "Il n'y a encore aucune donnée en ligne. Relie d'abord ton Mac, dans ses Réglages, puis réessaie ici.",
+  vide: "Ta clé est bonne, mais il n'y a encore aucune donnée en ligne. Sur ton Mac, ouvre index.html dans le dossier Portefeuille, colle la clé dans Réglages > Synchronisation, puis réessaie ici.",
   choix: 'Des données existent déjà en ligne et sur cet appareil. Colle ta clé à nouveau pour choisir lesquelles garder.',
   public: "Le projet portefeuille-donnees est public : tes opérations seraient visibles par tous. Rends-le privé sur GitHub, puis réessaie.",
   acces: "Cette clé ne donne pas accès au projet portefeuille-donnees. Vérifie que tu l'as sélectionné en créant la clé."
