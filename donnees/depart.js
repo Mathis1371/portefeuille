@@ -1,0 +1,2 @@
+/* Point de départ vide : aucune donnée personnelle ici. Les données viennent du projet privé, après liaison. */
+window.HISTORIQUE = { v: 1, vide: true, savedAt: '2026-01-01T00:00:00Z', assets: {}, ops: [], snaps: {}, prices: {}, fx: { p: 1.1, t: '2026-01-01T00:00:00Z' }, targets: { pea: { ETF: 0.75, Action: 0.2, 'Liquidités': 0.05 }, etf: {}, zone: { USA: 0.75, Europe: 0.2, Asie: 0.05 } }, watch: [], fict: [], settings: {}, corr: 3 };
