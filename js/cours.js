@@ -53,14 +53,14 @@ async function courbe(t, ops = [], pru = null) {
 }
 function dessineCourbe() {
   const box = $('#courbe', dlg), { t, ops, pru } = CO, mois = +(U.co || 12), tout = serieEUR(t), n = tout.at(-1)?.[0], s = tout.filter(p => p[0] >= n - mois * 30.5);
-  if (s.length < 3) { box.innerHTML = '<p class="note attente">Pas encore de courbe pour cette valeur.</p>'; return; }
+  box.classList.toggle('sans', s.length < 3); if (s.length < 3) { box.innerHTML = '<p class="note">Pas encore de courbe pour cette valeur.</p>'; return; }
   const g = s.at(-1)[1] / s[0][1] - 1, nomP = { 3: '3 mois', 6: '6 mois', 12: 'un an' }[mois];
   /* une division d'actions change le prix : les achats d'avant sont ramenés à l'action d'aujourd'hui */
   const m = ops.filter(o => (o.type === 'achat' || o.type === 'vente') && o.price > 0 && o.p !== 'y' && o.p !== '?').map(o => ({ d: jourN(Date.parse(o.date)), p: o.price / facteur([...ops].reverse(), o.date), o })).filter(x => x.d >= s[0][0]);
   const vs = s.map(p => p[1]).concat(m.map(x => x.p)), a = Math.min(...vs), b = Math.max(...vs), avec = pru > a * .8 && pru < b * 1.2;
   box.innerHTML = `<div class="head"><h3>Cours sur ${nomP} <span class="${cls(g)}">${pctS(g)}</span></h3>${seg('co', String(mois), [['3', '3 mois'], ['6', '6 mois'], ['12', '1 an']], 'Période de la courbe')}</div><div class="plot"></div><div class="key"><span class="ka"${m.some(x => x.o.type === 'achat') ? '' : ' hidden'}><b class="rond plein"></b>Achat</span><span${m.some(x => x.o.type === 'vente') ? '' : ' hidden'}><b class="rond"></b>Vente</span><span${avec ? '' : ' hidden'}><b class="tirets"></b>Ton prix moyen</span></div>`;
   const pl = $('.plot', box), W = pl.clientWidth, Hh = pl.clientHeight, L = 58, R = 10, T = 12, B = 24; let lo = Math.min(a, avec ? pru : a), hi = Math.max(b, avec ? pru : b); const e = (hi - lo || hi) * .08; lo = Math.max(0, lo - e); hi += e;
-  const x = d => L + (d - s[0][0]) / (n - s[0][0]) * (W - L - R), y = v => T + (Hh - T - B) * (1 - (v - lo) / (hi - lo)), tk = ticks(lo, hi, 4), dec = tk.length > 1 && tk[1] - tk[0] < 1 ? 2 : 0;
+  const x = d => L + (d - s[0][0]) / (n - s[0][0]) * (W - L - R), y = v => T + (Hh - T - B) * (1 - (v - lo) / (hi - lo)), tk = ticks(lo, hi, 4), dec = (d => d && Math.max(2, Math.min(6, d)))(Math.max(0, ...tk.map(q => (String(+q.toFixed(8)).split('.')[1] || '').length)));
   const v = el('svg', { viewBox: `0 0 ${W} ${Hh}`, role: 'img', tabindex: 0, 'aria-label': `Cours sur ${nomP} : de ${prixE(s[0][1])} à ${prixE(s.at(-1)[1])}` });
   for (const q of tk) v.append(el('line', { x1: L, x2: W, y1: y(q), y2: y(q), stroke: 'var(--line2)' }), el('text', { x: L - 8, y: y(q) + 4, 'text-anchor': 'end' }, clean(nf(dec).format(q)) + '\u00a0€'));
   const xs = s.map(p => x(p[0])), ys = s.map(p => y(p[1])), pas = W < 460 && mois === 12 ? 3 : mois === 12 ? 2 : 1;
@@ -98,7 +98,7 @@ function classement(ligne) {
 /* ---------- vue d'ensemble : les titres détenus, du plus au moins remuant ---------- */
 function mesValeurs(F, b) {
   const l = held(b).filter(p => F.includes(p.acc) && M[cle(p.asset)]?.c != null).map(p => { const m = M[cle(p.asset)]; return { p, m, g: p.value - p.value / (1 + m.c / 100), j: dujour(m) }; }).sort((x, y) => y.j - x.j || Math.abs(y.g) - Math.abs(x.g)); if (l.length < 2) return '';
-  return `<section class="valeurs neuf" aria-label="Tes valeurs"><ul>${l.map(({ p, m, g, j }) => `<li><button data-act="asset" data-v="${p.acc}|${p.asset}"><span class="vn">${esc(A(p.asset).name)}</span>${mini(cle(p.asset), 120, 34) || '<span class="mini"></span>'}<span class="vj"><b class="${j ? cls(m.c) : 'muted'}">${varPct(m.c)}</b><span>${j ? eurS(g) : dShort(m.t)}</span></span></button></li>`).join('')}</ul></section>`;
+  return `<section class="valeurs neuf" aria-label="Tes valeurs"><ul style="--col:${l.length < 8 ? l.length : [7, 6, 5].map(c => [Math.ceil(l.length / c) * c - l.length, c]).sort((x, y) => x[0] - y[0])[0][1]}">${l.map(({ p, m, g, j }) => `<li><button data-act="asset" data-v="${p.acc}|${p.asset}"><span class="vn" title="${esc(A(p.asset).name)}">${esc(A(p.asset).name)}</span>${mini(cle(p.asset), 120, 34) || '<span class="mini"></span>'}<span class="vj"><b class="${j ? cls(m.c) : 'muted'}">${varPct(m.c)}</b><span>${j ? eurS(g) : dShort(m.t)}</span></span></button></li>`).join('')}</ul></section>`;
 }
 
 /* ---------- dividendes des 12 prochains mois ----------

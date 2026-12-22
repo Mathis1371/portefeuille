@@ -51,16 +51,16 @@ function formAlerte(f) {
 
 /* ---------- « À suivre » sur la vue d'ensemble ---------- */
 function suivre7(F, b) {
-  const l = [], add = (h, act, v, lib) => l.push(`<li><span>${h}</span>${act ? `<button class="btn soft" data-act="${act}" data-v="${esc(v)}">${lib}</button>` : v ? `<a href="#${v}">${lib}</a>` : ''}</li>`);
+  const l = [], add = (h, act, v, lib) => l.push(`<li><span>${h.replace(/\.\.$/, '.').replace(/(\d(?:er)?) (?=(?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc)\b)/g, '$1\u00a0')}</span>${act ? `<button class="btn soft" data-act="${act}" data-v="${esc(v)}">${lib}</button>` : v ? `<a class="btn soft" href="#${v}">${lib}</a>` : ''}</li>`);
   if (souci) add(esc(souci), '', 'reglages', 'Réglages');
   if (!storageOK) add("<b>Le navigateur n'enregistre plus tes changements.</b> Télécharge une sauvegarde avant de fermer la page.", 'backup', '', 'Télécharger');
-  for (const a of S.alerts || []) if (atteinte(a)) add(`<b>${esc(nomCle(a.t))}</b> est à ${prixE(coursEUR(a.t))}, ${a.d === 'bas' ? 'sous' : 'au-dessus de'} ton alerte à ${prixE(a.e ? a.p : enEUR(a.p, a.t))}.`, 'alerte', a.t, "Modifier l'alerte");
+  for (const a of S.alerts || []) if (atteinte(a)) add(`<b>${esc(nomCle(a.t))}</b> est à ${prixE(coursEUR(a.t))}, ${a.d === 'bas' ? 'sous' : 'au-dessus de'} ton alerte à ${prixE(a.e ? a.p : enEUR(a.p, a.t))}.`, 'alerte', a.t, 'Modifier');
   for (const p of held(b).filter(p => F.includes(p.acc))) { const m = M[cle(p.asset)]; if (dujour(m) && Math.abs(m.c) >= 4) add(`<b>${esc(A(p.asset).name)}</b> : <b class="${cls(m.c)}">${varPct(m.c)}</b> ${A(p.asset).type === 'Crypto' ? 'sur 24 heures' : "aujourd'hui"}.`, 'asset', `${p.acc}|${p.asset}`, 'Voir'); }
   const t = today(), lim = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
   for (const d of dividendes(F)) if (!d.op && d.pay > t && d.pay <= lim) add(`Dividende <b>${esc(A(d.asset).name)}</b> le ${dShort(d.pay)}, environ ${eur(d.net)} net.`, '', 'dividendes', 'Voir');
   const ver = S.ops.filter(o => o.auto && F.includes(o.acc)).length; if (ver) add(`${ver} dividende${ver > 1 ? 's' : ''} ajouté${ver > 1 ? 's' : ''} automatiquement, montant à vérifier.`, '', 'dividendes', 'Vérifier');
-  { const r = ligneRes(F); if (r) add(r, 'resultats', '', 'Toutes les dates'); }
-  if (F.includes('PEA')) { const e = goalSets(F, b).flatMap(g => g.r.map(([, n, v, o]) => ({ n, g: g.n, v, o, d: v - o }))).filter(x => Math.abs(x.d) >= .05).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (e) add(`<b>${esc(e.n)}</b> (${esc(e.g)}) : ${pct(e.v)} pour un objectif de ${pct(e.o)}.`, '', '', ''); }
+  { const r = ligneRes(F); if (r) add(r, 'resultats', '', 'Voir'); }
+  if (F.includes('PEA')) { const e = goalSets(F, b).flatMap(g => g.r.map(([, n, v, o]) => ({ n, g: g.n, v, o, d: v - o }))).filter(x => Math.abs(x.d) >= .05).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (e) add(`<b>${esc(e.n)}</b> (${esc(e.g)}) : ${pct(e.v)} pour un objectif de ${pct(e.o)}.`, 'goals', '', 'Modifier'); }
   if (lie.cle && lie.etat && lie.etat !== 'reseau') add('<b>La synchronisation est arrêtée.</b> Tes changements restent sur cet appareil.', '', 'reglages', 'Réparer');
   if ((S.settings.unsaved || 0) >= 5 && !auto.h && !lie.cle) add(`${S.settings.unsaved} modifications sans sauvegarde.`, 'backup', '', 'Télécharger');
   return l.length ? `<section class="block suivre"><div class="head"><h2>À suivre</h2></div><ul>${l.slice(0, 7).join('')}</ul></section>` : '';
@@ -73,7 +73,7 @@ function bilan(F) {
     for (const y of ys) { const c = book(ops.filter(o => o.date.slice(0, 4) <= y)).acc[a], v = ops.filter(o => o.type === 'vente' && o.date.startsWith(y)).reduce((s, o) => s + cashOf(o), 0), r = { a, y, v, real: c.real - z.real, div: c.div - z.div, int: c.int - z.int }; z = c; if (r.v || r.div || r.int) R.push(r); }
   }
   if (!R.length) return ''; R.sort((p, q) => p.y < q.y ? 1 : p.y > q.y ? -1 : 0);
-  return `<section class="block full"><div class="head"><h2>Ventes et revenus par année</h2></div><p class="note">CTO et cryptos, pour préparer ta déclaration. À comparer aux documents fiscaux de ton courtier, qui font foi. Pour les cryptos, la plus-value imposable se calcule autrement.</p><div class="sheet"><table><thead><tr>${th('Année')}${th('Compte')}${th('Montant des ventes', 'num')}${th('Gain des ventes', 'num')}${th('Dividendes reçus', 'num')}${th('Intérêts', 'num opt')}</tr></thead><tbody>${R.map(r => div([td(`<b>${r.y}</b>`), td(tag(r.a)), td(eur(r.v), 'num'), td(eurS(r.real), 'num ' + cls(r.real)), td(eur(r.div), 'num'), td(eur(r.int), 'num opt')])).join('')}</tbody></table></div></section>`;
+  return `<section class="block full"><div class="head"><h2>Ventes et revenus par année</h2></div><p class="note">CTO et cryptos, pour préparer ta déclaration. À comparer aux documents fiscaux de ton courtier, qui font foi. Pour les cryptos, la plus-value imposable se calcule autrement.</p><div class="sheet"><table><thead><tr>${th('Année')}${th('Compte', 'opt')}${th(longCourt('Montant des ventes', 'Ventes'), 'num')}${th('Gain des ventes', 'num opt')}${th(longCourt('Dividendes reçus', 'Dividendes'), 'num')}${th('Intérêts', 'num opt')}</tr></thead><tbody>${R.map(r => div([td(`<b>${r.y}</b><span class="sub mob">${ACC[r.a]}</span>`), td(tag(r.a), 'opt'), td(`${eur(r.v)}<span class="sub mob ${cls(r.real)}">${eurS(r.real)}</span>`, 'num'), td(eurS(r.real), 'num opt ' + cls(r.real)), td(`${eur(r.div)}${r.int ? `<span class="sub mob">intérêts : ${eur(r.int)}</span>` : ''}`, 'num'), td(eur(r.int), 'num opt')])).join('')}</tbody></table></div></section>`;
 }
 
 /* ---------- fiche d'un nouvel actif remplie à partir de son nom ---------- */
@@ -184,8 +184,8 @@ function ratios(t) {
   const v = valo(t), f = v.f, c = (n, x, s) => `<div><dt>${n}</dt><dd>${x}<small>${s}</small></dd></div>`, fois = x => clean(N1.format(x));
   return `<section class="ratios"><h3>Valorisation et rentabilité</h3><dl class="facts">
     ${c('P/E', v.pe ? fois(v.pe) : '–', v.pe ? 'années de bénéfice' : M[t] ? 'pas de bénéfice, ou non publié' : 'action absente de la feuille')}
-    ${c('P/FCF', v.pf ? fois(v.pf) : v.neg ? 'Négatif' : '–', v.pf ? 'années de free cash flow' : v.neg ? 'plus de dépenses que de rentrées' : f ? 'non disponible' : 'pas encore suivi')}
-    ${c('ROCE', v.roce == null ? '–' : pct(v.roce), v.roce == null ? f ? 'non disponible' : 'pas encore suivi' : 'rentabilité des capitaux')}
+    ${!f ? '' : c('P/FCF', v.pf ? fois(v.pf) : v.neg ? 'Négatif' : '–', v.pf ? 'années de free cash flow' : v.neg ? 'plus de dépenses que de rentrées' : 'non disponible')}
+    ${!f ? '' : c('ROCE', v.roce == null ? '–' : pct(v.roce), v.roce == null ? 'non disponible' : 'rentabilité des capitaux')}
     ${c('Market cap', grand(v.cap), v.cap ? 'valeur en bourse' : 'non disponible')}</dl>
     <p class="note">P/E et market cap suivent le cours.${f ? `${f.f != null || f.r != null ? ` Free cash flow et ROCE : douze mois arrêtés au ${/\d{4}/.test(dShort(f.d)) ? dShort(f.d) : dShort(f.d) + ' ' + f.d.slice(0, 4)}, d'après les comptes publiés.` : ''}${f.n ? ' ' + esc(f.n) : ''}` : ' Le free cash flow et le ROCE de cette action ne sont pas encore renseignés.'}</p></section>`;
 }
