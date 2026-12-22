@@ -138,7 +138,7 @@ function rendement(t) {
 const foisT = v => v == null ? '–' : clean(N1.format(v));
 const LIGNES = [
   ['Valorisation'], ['P/E', 'plus bas : moins cher', d => d.v.pe, foisT, -1, d => d.al === 'haut' || d.al === 'bas'], ['P/FCF', 'plus bas : moins cher', d => d.v.neg ? Infinity : d.v.pf, v => v === Infinity ? 'Négatif' : foisT(v), -1], ['Market cap', 'valeur en bourse', d => d.v.cap, grand, 0],
-  ['Croissance'], ["Chiffre d'affaires", 'sur un an', d => d.g?.ca, evolT, 1], ["Chiffre d'affaires", 'par an, sur trois ans', d => d.g?.ca3, evolT, 1], ['BPA', 'sur un an', d => d.g?.b, evolT, 1, d => !!d.al], ['BPA', 'par an, sur trois ans', d => d.g?.b3, evolT, 1],
+  ['Croissance'], ["Chiffre d'affaires", 'sur un an', d => d.g?.ca, evolT, 1], ["Chiffre d'affaires", 'par an, sur trois ans', d => d.g?.ca3, evolT, 1], ['BPA', 'sur un an', d => d.g?.b, evolT, 1, d => !!d.al], ['BPA', 'par an, sur trois ans', d => d.g?.b3, evolT, 1, d => d.al === 'haut'],
   ['Rentabilité'], ['ROCE', 'rentabilité des capitaux', d => d.v.roce, v => pct(v), 1], ['Dividende', 'versé sur un an, en % du cours', d => d.div, v => pct(v), 0],
   ['Cours'], ['Sur un an', 'en euros', d => d.an, v => pctS(v), 1], ['Écart au plus haut', 'sur un an', d => d.hb, v => v == null ? '–' : v > -.005 ? 'Au plus haut' : pctS(v), 0]
 ];
@@ -167,7 +167,7 @@ function pageComparer() {
   <div class="cols cmp"><section class="block"><div class="head"><h2>Face à face</h2></div>
     ${bilan2(a, b, f)}
     <table class="cmpt"><thead><tr><th scope="col"><span class="muted">Critère</span></th><th scope="col" class="num"><i class="pc c0"></i>${nom(a)}</th><th scope="col" class="num"><i class="pc c1"></i>${nom(b)}</th></tr></thead><tbody>${f.h}</tbody></table>
-    <p class="note">${per(a)} ${per(b)}${f.trou ? ' Un tiret : chiffre non renseigné pour cette action.' : ''}${f.faux ? ` Un chiffre « faussé » contient des éléments exceptionnels et n'est pas départagé. ${[a, b].filter(d => d.al && d.g.c.n).map(d => `${esc(d.n)} : ${esc(d.g.c.n)}`).join(' ')}` : ''}</p></section>
+    <p class="note">${per(a)} ${per(b)}${f.trou ? ' Un tiret : chiffre non renseigné pour cette action.' : ''}${f.faux ? ` Un chiffre «\u00a0faussé\u00a0» contient des éléments exceptionnels et n'est pas départagé. ${[a, b].filter(d => d.al && d.g.c.n).map(d => `${esc(d.n)} : ${esc(d.g.c.n)}`).join(' ')}` : ''}</p></section>
   <div class="pile"><section class="block"><div class="head"><h2>Cours en euros</h2>${seg('cmpp', U.cmpp || '12', [['3', '3 mois'], ['6', '6 mois'], ['12', '1 an']], 'Période')}</div><div class="plot haut" id="duel"><p class="note attente">Chargement des courbes…</p></div><div class="key" id="duelk"></div><p class="note">Les deux actions partent de 0 % au début de la période.</p></section>${evolue ? `<section class="block evolue"><div class="head"><h2>Croissance par exercice</h2></div>${evolue}</section>` : ''}</div></div>
   <div class="cols">${carte(a, 0, pa)}${carte(b, 1, pb)}</div>
   <p class="note fin">Faire mieux sur plus de critères ne veut pas dire que l'action va monter. C'est une aide pour réfléchir, pas un conseil d'achat.</p>`;
