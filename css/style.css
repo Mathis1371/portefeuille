@@ -369,3 +369,66 @@ body,.band,.sheet,dialog{transition:background-color .25s}
 @keyframes parait{from{opacity:0}}
 @keyframes vert{0%{color:var(--up)}40%{color:var(--up)}}
 @keyframes rouge{0%{color:var(--down)}40%{color:var(--down)}}
+
+/* blocs : chaque sujet dans sa carte */
+.mob,.court{display:none}
+@media(max-width:1500px){.btn .lbl{display:none}}@media(min-width:721px){.nav{gap:2px}.nav a{padding-inline:9px}.tools{gap:4px}}
+.nav .ico{display:none}
+#main .stats,#main .block:not(:has(.sheet,.board)),#main .rep{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+#main .block:not(:has(.sheet,.board))>:last-child{margin-bottom:0}
+.sheet{border-radius:14px}
+.cols{gap:24px;margin-top:24px}
+.block+.block.full,.full{margin-top:24px}
+#main .block:has(.sheet,.board).full{margin-top:40px}
+.suivre{margin-top:24px}
+.suivre li:first-child{border-top:0}.suivre .head{margin-bottom:2px}
+.goal .track u{box-shadow:0 0 0 2px var(--sheet)}
+.board li .lk{font-weight:400}.board li .lk:hover{color:var(--brand)}
+.suite{text-align:center;margin-top:18px}
+
+/* tes valeurs */
+.valeurs{margin-top:24px}
+.valeurs ul{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(156px,1fr);gap:12px;overflow-x:auto;scrollbar-width:none;margin-inline:calc(var(--gut)*-1);padding-inline:var(--gut);scroll-padding-inline:var(--gut);scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+.valeurs ul::-webkit-scrollbar{display:none}
+.valeurs li{scroll-snap-align:start;min-width:0}
+.valeurs button{width:100%;display:grid;gap:8px;text-align:left;background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:12px 14px;transition:border-color .15s,transform .15s}
+.valeurs button:hover{border-color:var(--faint)}.valeurs button:active{transform:scale(.98)}
+.vn{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vj{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mini{display:block;width:84px;height:26px;overflow:visible}.mini path{stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+.valeurs .mini{width:100%;height:34px}
+.an1{width:112px}.an1 .mini{margin-left:auto}th.an1{text-align:right}
+@media(max-width:1120px){.an1{display:none}}
+
+/* courbe d'une fiche */
+.courbe{border-top:1px solid var(--line);padding-top:16px;margin:0 0 22px;min-height:300px}
+.courbe .head{margin-bottom:8px}.courbe h3 span{margin-left:6px}.courbe .plot{height:200px}
+.courbe .key{color:var(--muted);margin-top:8px;min-height:21px}.attente{padding-top:110px;text-align:center;margin:auto}
+.rond{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink)}.rond.plein{background:var(--ink)}
+.tirets{width:18px;border-top:2px dashed var(--muted)}
+
+/* iPhone : pages en bas, lignes sur deux niveaux */
+@media(max-width:720px){
+  .mob{display:block}.court{display:inline}.long{display:none}
+  #theme{display:none}
+  .nav{position:fixed;z-index:30;left:0;right:0;bottom:0;margin:0;gap:0;padding:6px max(4px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));background:var(--band);border-top:1px solid var(--band3);overflow:visible;flex:none}
+  .nav a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 0 3px;font-size:10.5px;line-height:1.2;letter-spacing:-.01em;border-radius:9px}
+  .nav a .ico{display:block;width:22px;height:22px}
+  .nav a[aria-current]{background:none;color:var(--btn);font-weight:600}
+  main{padding-top:22px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+  .top{padding-block:12px}.heroline{padding-top:14px}.compact{padding-block:12px 20px}
+  #main .stats,#main .block:not(:has(.sheet,.board)),#main .rep{padding:16px;border-radius:14px}
+  .stats>div{padding-inline:14px 0}
+  .cols,.block+.block.full,.full,.suivre,.valeurs{margin-top:16px}.cols{gap:16px}
+  .valeurs ul{grid-auto-columns:142px;gap:10px}
+  td .sub{font-size:13px}
+  #opl .acts{display:none}#opl td:last-of-type,#opl td.num{padding-right:12px}
+  tr.go:active td{background:var(--wash)}
+  .filters.neuf .seg{display:flex;width:100%;flex-wrap:nowrap}.filters.neuf .seg button{flex:1 0 auto;padding-inline:8px}
+  .tabx th,.tabx td{padding-inline:6px}
+  .courbe{min-height:330px}
+  dialog.side{width:100vw;max-width:none;border-radius:0}
+}
+@media(prefers-reduced-motion:no-preference){.valeurs li{animation:none}}
+@media print{.valeurs,.nav{display:none}}

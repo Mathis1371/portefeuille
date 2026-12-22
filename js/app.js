@@ -200,13 +200,14 @@ const clean = s => s.replace(/[\u202f\u2009]/g, '\u00a0').replace(/^-/, '−').r
 const nf = (d, o = {}) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d, ...o });
 const N2 = nf(2), N0 = nf(0), NQ = nf(0, { maximumFractionDigits: 8 }), N1 = nf(1);
 const z = v => Math.abs(v) < .005 ? 0 : v;
-const eur = v => v == null ? '–' : clean(N2.format(z(v))) + '\u00a0€';
-const eur0 = v => clean(N0.format(v)) + '\u00a0€';
+const prixE = v => v == null ? '–' : clean(N2.format(z(v))) + '\u00a0€';
+const eur = v => v != null && discret ? CACHE + '\u00a0€' : prixE(v);
+const eur0 = v => (discret ? CACHE : clean(N0.format(v))) + '\u00a0€';
 const sg = v => v > 0 ? '+' : '';
-const eurS = v => v == null ? '–' : sg(z(v)) + eur(v);
+const eurS = v => v == null ? '–' : (discret && z(v) < 0 ? '−' : sg(z(v))) + eur(v);
 const pct = v => v == null || !isFinite(v) ? '–' : clean(N1.format(Math.abs(v) < .0005 ? 0 : v * 100)) + '\u00a0%';
 const pctS = v => v == null || !isFinite(v) ? '–' : (v >= .0005 ? '+' : '') + pct(v);
-const qty = v => clean(NQ.format(+v.toFixed(10)));
+const qtyV = v => clean(NQ.format(+v.toFixed(10))), qty = v => discret ? CACHE : qtyV(v);
 const cls = v => v == null || Math.abs(v) < .00005 ? '' : v > 0 ? 'up' : 'down';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mShort = m => `${MC[+m.slice(5, 7) - 1]} ${m.slice(2, 4)}`;
@@ -363,6 +364,8 @@ function barChart(box, items, o) {
 /* ---------- interface ---------- */
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const ICON = {
+  oeil: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>', cache: '<path d="M4 4l16 16M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7M6.3 7.6A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.2-1M10 10a2.8 2.8 0 0 0 4 4"/>',
+  apercu: '<path d="M4 11l8-6.5 8 6.5v8.5H4zM9.5 19.5V14h5v5.5"/>', positions: '<path d="M12 3.5a8.5 8.5 0 1 0 8.5 8.5H12z"/><path d="M15.5 3.6a8.5 8.5 0 0 1 4.9 4.9h-4.9z"/>', operations: '<path d="M4 8.5h15M15.5 5 19 8.5 15.5 12M20 15.5H5M8.5 12 5 15.5 8.5 19"/>', dividendes: '<ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v5.5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6.5M4.5 12v5.5c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V12"/>', performance: '<path d="M4 17.5l5.5-6 4 3.5L20 7M15.5 7H20v4.500"/>', watchlist: '<path d="M12 4l2.500 5.200 5.700.700-4.200 3.900 1.100 5.700-5.100-2.800-5.100 2.800 1.100-5.700-4.200-3.900 5.700-.700z"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', sync: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.3l1.7-1.8M20 20v-4.5h-4.5"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', bin: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>',
@@ -370,7 +373,7 @@ const ICON = {
 };
 const ic = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const VIEWS = { apercu: "Vue d'ensemble", positions: 'Positions', operations: 'Opérations', dividendes: 'Dividendes', performance: 'Performance', watchlist: 'Watchlist', reglages: 'Réglages' };
-const U = { acc: 'ALL', range: 'all', sort: { k: 'value', d: -1 }, alloc: 'pos', opT: '', opY: '', opQ: '', divY: null, perf: 'all', off: {}, last: null };
+const U = { acc: 'ALL', range: 'all', sort: { k: 'value', d: -1 }, alloc: 'pos', opT: '', opY: '', opQ: '', divY: null, perf: 'all', off: {}, last: null, wv: 'liste', co: '12', opN: 60 };
 const view = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'apercu'; };
 const FA = () => U.acc === 'ALL' ? ALL : [U.acc];
 const held = b => b.list.filter(p => p.qty > 0);
@@ -412,7 +415,7 @@ function rafraichir() {
 function peindre(doux) {
   const foc = document.activeElement?.dataset?.k, v = view(), b = book(), F = FA(), t = totals(F, b), pane = v !== 'watchlist' && v !== 'reglages';
   document.title = `${VIEWS[v]} – Portefeuille`;
-  if (pose($('#nav'), Object.entries(VIEWS).filter(([k]) => k !== 'reglages').map(([k, n]) => `<a href="#${k}" data-k="nav:${k}" ${k === v ? 'aria-current="page"' : ''}>${n}</a>`).join(''), true)) { const nv = $('#nav'), c = $('[aria-current]', nv); nv.scrollLeft = c ? c.offsetLeft - nv.offsetLeft - (nv.clientWidth - c.offsetWidth) / 2 : 0; }
+  if (pose($('#nav'), Object.entries(VIEWS).filter(([k]) => k !== 'reglages').map(([k, n]) => `<a href="#${k}" data-k="nav:${k}" ${k === v ? 'aria-current="page"' : ''}>${ic(k)}${k === 'apercu' ? `<span class="long">${n}</span><span class="court">Accueil</span>` : k === 'performance' ? `<span class="long">${n}</span><span class="court">Perf.</span>` : `<span>${n}</span>`}</a>`).join(''), true)) { const nv = $('#nav'), c = $('[aria-current]', nv); nv.scrollLeft = c ? c.offsetLeft - nv.offsetLeft - (nv.clientWidth - c.offsetWidth) / 2 : 0; }
   status(b); $('#gear').toggleAttribute('aria-current', v === 'reglages'); const late = lie.cle ? !!lie.etat && lie.etat !== 'reseau' || !storageOK : (S.settings.unsaved || 0) >= 5 || !storageOK; $('#gear').classList.toggle('old', late); $('#gear').title = late ? lie.cle ? 'Réglages : la synchronisation est arrêtée' : 'Réglages : pense à télécharger une sauvegarde' : 'Réglages';
   $('#tabs').hidden = !pane; $('#hero').classList.toggle('compact', v !== 'apercu');
   pose($('#tabs'), [['ALL', 'Tout'], ...Object.entries(ACC)].map(([k, n]) => `<button data-act="acc" data-v="${k}" data-k="acc:${k}" aria-pressed="${k === U.acc}"><b>${n}</b><span>${eur(k === 'ALL' ? totals(ALL, b).value : totals([k], b).value)}</span></button>`).join(''), doux);
@@ -451,7 +454,7 @@ function hero(v, t, F) {
 }
 function count(n, to) {
   const put = v => { const [i, d] = N2.formatToParts(v).reduce((r, p) => { p.type === 'decimal' ? r.push(',') : p.type === 'fraction' ? r[r.length - 1] += p.value : r[0] += p.value; return r; }, ['']); n.innerHTML = `${clean(i)}<small>${d}\u00a0€</small>`; };
-  const from = U.last; U.last = to; if (from == null || from === to || calm() || document.hidden) return put(to);
+  if (discret) { U.last = null; n.innerHTML = `${CACHE}<small>\u00a0€</small>`; return; } const from = U.last; U.last = to; if (from == null || from === to || calm() || document.hidden) return put(to);
   const t0 = performance.now(); (function f(t) { if (U.last !== to || !n.isConnected) return; const k = Math.min(1, Math.max(0, (t - t0) / 560)), e = 1 - (1 - k) ** 3; put(from + (to - from) * e); if (k < 1) requestAnimationFrame(f); })(t0);
 }
 const div = (cells, c = '') => `<tr${c}>${cells.join('')}</tr>`;
@@ -470,6 +473,7 @@ const PAGES = {
       <div><dt>Année ${y}</dt><dd class="${cls(yr?.perf)}">${eurS(yr?.perf ?? 0)}<small>${pctS(yr?.pp ?? 0)}${F.length === 1 && F[0] === 'CRYPTO' ? '' : yr?.idx.sp500 != null ? `, S&amp;P 500 ${pctS(yr.idx.sp500)}${yr.to !== yr.last ? ` à fin ${MOIS[+yr.to.slice(5) - 1]}` : ''}` : ''}</small></dd></div>
       <div><dt>Dividendes ${y}</dt><dd>${eur(dy)}<small>${eur(da)} depuis le début</small></dd></div>
       <div><dt>Liquidités</dt><dd>${eur(t.cash)}<small>${pct(t.value ? t.cash / t.value : 0)} du portefeuille</small></dd></div></dl>
+    ${mesValeurs(F, b)}
     ${suivre7(F, b)}
     <div class="cols">
       <section class="block"><div class="head"><h2>Répartition</h2>${seg('alloc', U.alloc, [['pos', 'Positions'], ['type', 'Type'], ['zone', 'Zone'], ['sector', 'Secteur']], 'Répartir par')}</div>${alloc(F, b, t)}</section>
@@ -482,15 +486,15 @@ const PAGES = {
   },
   positions(F, b, t) {
     const S0 = U.sort, get = { name: p => A(p.asset).name.toLowerCase(), qty: p => p.qty, pru: p => p.pru, price: p => p.price, jour: p => M[cle(p.asset)]?.c ?? -999, cost: p => p.cost, value: p => p.value, gain: p => p.gain, gp: p => p.gp ?? -9 }[S0.k];
-    const H = [['name', 'Actif'], ['qty', 'Quantité', 'num opt'], ['pru', 'PRU', 'num opt'], ['price', 'Cours', 'num opt'], ['jour', 'Jour', 'num opt'], ['cost', 'Investi', 'num opt'], ['value', 'Valeur', 'num'], ['gain', 'Gain', 'num'], ['gp', 'Gain %', 'num']];
+    const H = [['name', 'Actif'], ['qty', 'Quantité', 'num opt'], ['pru', 'PRU', 'num opt'], ['price', 'Cours', 'num opt'], ['jour', 'Jour', 'num opt'], ['cost', 'Investi', 'num opt'], ['value', 'Valeur', 'num'], ['gain', 'Gain', 'num'], ['gp', 'Gain %', 'num opt']];
     const groups = F.map(a => {
       const ps = held(b).filter(p => p.acc === a).sort((x, y) => (get(x) < get(y) ? -1 : 1) * S0.d), ta = totals([a], b); if (!ps.length && !ta.paid) return '';
-      return `<tbody><tr class="group"><td colspan="10">${ACC[a]}</td></tr>${ps.map(p => posRow(p, ta.value)).join('')}
-        <tr class="cash"><td>Liquidités</td><td class="opt" colspan="5"></td><td class="num">${eur(ta.cash)}</td><td></td><td></td><td class="num opt">${pct(ta.value ? ta.cash / ta.value : 0)}<span class="w ${a}"><i style="width:${Math.max(0, ta.cash / ta.value * 100)}%"></i></span></td></tr>
-        <tr class="tot"><td>Total</td><td class="opt" colspan="4"></td><td class="num opt">${eur(ps.reduce((s, p) => s + p.cost, 0))}</td><td class="num">${eur(ta.value)}</td><td class="num ${cls(ta.latent)}">${eurS(ta.latent)}</td><td class="num ${cls(ta.latent)}">${pctS(ps.length ? ta.latent / ps.reduce((s, p) => s + p.cost, 0) : null)}</td><td class="opt"></td></tr></tbody>`;
+      return `<tbody><tr class="group"><td colspan="11">${ACC[a]}</td></tr>${ps.map(p => posRow(p, ta.value)).join('')}
+        <tr class="cash"><td>Liquidités</td><td class="opt" colspan="5"></td><td class="num">${eur(ta.cash)}</td><td></td><td class="opt"></td><td class="num opt">${pct(ta.value ? ta.cash / ta.value : 0)}<span class="w ${a}"><i style="width:${Math.max(0, ta.cash / ta.value * 100)}%"></i></span></td><td class="an1"></td></tr>
+        <tr class="tot"><td>Total</td><td class="opt" colspan="4"></td><td class="num opt">${eur(ps.reduce((s, p) => s + p.cost, 0))}</td><td class="num">${eur(ta.value)}</td><td class="num ${cls(ta.latent)}">${eurS(ta.latent)}${ps.length ? `<span class="sub mob ${cls(ta.latent)}">${pctS(ta.latent / ps.reduce((s, p) => s + p.cost, 0))}</span>` : ''}</td><td class="num opt ${cls(ta.latent)}">${pctS(ps.length ? ta.latent / ps.reduce((s, p) => s + p.cost, 0) : null)}</td><td class="opt"></td><td class="an1"></td></tr></tbody>`;
     }).join('');
     const closed = b.list.filter(p => F.includes(p.acc) && p.sold && !p.qty).sort((a, c) => a.last < c.last ? 1 : -1);
-    return `<div class="sheet"><table><thead><tr>${H.map(([k, n, c = '']) => `<th scope="col" class="${c}" ${S0.k === k ? `aria-sort="${S0.d < 0 ? 'descending' : 'ascending'}"` : ''}><button data-act="sort" data-v="${k}" data-k="sort:${k}">${n}</button></th>`).join('')}${th('Poids', 'num opt')}</tr></thead>${groups}</table></div>
+    return `<div class="sheet"><table><thead><tr>${H.map(([k, n, c = '']) => `<th scope="col" class="${c}" ${S0.k === k ? `aria-sort="${S0.d < 0 ? 'descending' : 'ascending'}"` : ''}><button data-act="sort" data-v="${k}" data-k="sort:${k}">${n}</button></th>`).join('')}${th('Poids', 'num opt')}${th('Sur un an', 'an1 neuf')}</tr></thead>${groups}</table></div>
     <section class="block full"><div class="head"><h2>Positions clôturées</h2>${closed.length ? `<span class="muted">Résultat des ventes : <b class="${cls(t.real)}">${eurS(t.real)}</b></span>` : ''}</div>
     ${closed.length ? `<div class="sheet"><table><thead><tr>${th('Actif')}${th('Compte', 'opt')}${th('Période', 'opt')}${th('Acheté', 'num opt')}${th('Vendu', 'num')}${th('Résultat', 'num')}${th('%', 'num')}</tr></thead><tbody>${closed.map(p => `<tr class="go" data-act="asset" data-v="${p.acc}|${p.asset}">${td(`<button class="lk" data-act="asset" data-v="${p.acc}|${p.asset}">${esc(A(p.asset).name)}</button>`)}${td(tag(p.acc), 'opt')}${td(`${mShort(p.first)} à ${mShort(p.last)}`, 'opt muted')}${td(eur(p.soldCost), 'num opt')}${td(eur(p.sold), 'num')}${td(eurS(p.real), 'num ' + cls(p.real))}${td(pctS(p.real / p.soldCost), 'num ' + cls(p.real))}</tr>`).join('')}</tbody></table></div>` : '<p class="note">Aucune position entièrement vendue sur ce compte.</p>'}</section>`;
   },
@@ -504,18 +508,18 @@ const PAGES = {
     const bloc = divBloc(F), dv = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc)); if (!dv.length) return `${bloc}<div class="empty"><p>${U.acc === 'CRYPTO' ? 'Les cryptos ne versent pas de dividendes.' : 'Aucun dividende enregistré sur ce compte.'}</p>${U.acc === 'CRYPTO' ? '' : '<button class="btn main" data-act="add" data-v="dividende">Ajouter un dividende</button>'}</div>`;
     const ys = [...new Set(dv.map(o => o.date.slice(0, 4)))].sort(), y = ys.includes(U.divY) ? U.divY : ys.at(-1), sum = (f) => dv.filter(f).reduce((s, o) => s + o.amount, 0), of = o => o.date.startsWith(y);
     const as = [...new Set(dv.filter(of).map(o => o.acc + '|' + o.asset))].map(k => { const [a, id] = k.split('|'); return { a, id, m: MOIS.map((_, i) => sum(o => of(o) && o.acc === a && o.asset === id && +o.date.slice(5, 7) === i + 1)) }; }).sort((p, q) => q.m.reduce((s, v) => s + v) - p.m.reduce((s, v) => s + v));
-    const int = S.ops.filter(o => o.type === 'interet' && F.includes(o.acc)).reduce((s, o) => s + o.amount, 0), c = v => v ? N2.format(v) : '<span class="muted">·</span>';
+    const int = S.ops.filter(o => o.type === 'interet' && F.includes(o.acc)).reduce((s, o) => s + o.amount, 0), n2 = v => discret ? CACHE : N2.format(v), c = v => v ? n2(v) : '<span class="muted">·</span>';
     const yl = b.list.filter(p => F.includes(p.acc) && p.div).sort((p, q) => q.div / (q.cost + q.soldCost) - p.div / (p.cost + p.soldCost));
     return `${bloc}<div class="head"><h2>${eur(sum(of))} en ${y}</h2>${seg('divy', y, ys.map(v => [v, v]), 'Année')}</div><div class="plot low" id="divc"></div>
-    <div class="sheet fixe" style="margin-top:22px"><table><thead><tr>${th('Actif')}${MC.map(m => th(m, 'num')).join('')}${th('Total', 'num')}</tr></thead><tbody>${as.map(r => div([td(`<button class="lk" data-act="asset" data-v="${r.a}|${r.id}">${esc(A(r.id).name)}</button>`), ...r.m.map(v => td(c(v), 'num')), td(`<b>${N2.format(r.m.reduce((s, v) => s + v))}</b>`, 'num')])).join('')}<tr class="tot">${td('Total')}${MOIS.map((_, i) => td(c(as.reduce((s, r) => s + r.m[i], 0)), 'num')).join('')}${td(N2.format(sum(of)), 'num')}</tr></tbody></table></div>
+    <div class="sheet fixe" style="margin-top:22px"><table><thead><tr>${th('Actif')}${MC.map(m => th(m, 'num')).join('')}${th('Total', 'num')}</tr></thead><tbody>${as.map(r => div([td(`<button class="lk" data-act="asset" data-v="${r.a}|${r.id}">${esc(A(r.id).name)}</button>`), ...r.m.map(v => td(c(v), 'num')), td(`<b>${n2(r.m.reduce((s, v) => s + v))}</b>`, 'num')])).join('')}<tr class="tot">${td('Total')}${MOIS.map((_, i) => td(c(as.reduce((s, r) => s + r.m[i], 0)), 'num')).join('')}${td(n2(sum(of)), 'num')}</tr></tbody></table></div>
     <div class="cols"><section class="block"><div class="head"><h2>Année par année</h2></div><table><thead><tr>${th('Année')}${th('Reçu', 'num')}${th('Évolution', 'num')}</tr></thead><tbody>${ys.map((v, i) => { const a = sum(o => o.date.startsWith(v)), p = i ? sum(o => o.date.startsWith(ys[i - 1])) : 0; return div([td(v), td(eur(a), 'num'), td(p >= 1 ? pctS(a / p - 1) : '–', 'num')]); }).join('')}<tr class="tot">${td('Total')}${td(eur(sum(() => 1)), 'num')}<td></td></tr></tbody></table>${int ? `<p class="note" style="margin-top:12px">S'y ajoutent ${eur(int)} d'intérêts sur les liquidités.</p>` : ''}</section>
     <section class="block"><div class="head"><h2>Rendement par actif</h2></div><table><thead><tr>${th('Actif')}${th('Investi', 'num')}${th('Reçu', 'num')}${th('Rendement', 'num')}</tr></thead><tbody>${yl.map(p => div([td(esc(A(p.asset).name) + (p.qty ? '' : ' <span class="muted">(vendu)</span>')), td(eur(p.cost + p.soldCost), 'num'), td(eur(p.div), 'num'), td(pct(p.div / (p.cost + p.soldCost)), 'num')])).join('')}</tbody></table><p class="note" style="margin-top:12px">Total des dividendes reçus depuis l'achat, rapporté au montant investi.</p></section></div>`;
   },
   performance: (F, b, t) => pagePerf(F, b, t),
   watchlist() {
     const fx = S.fict.map((f, i) => { const p = priceEUR(f.asset), v = p == null ? null : p * f.qty; return { ...f, i, p, v, g: v == null ? null : v - f.invested }; }), inv = fx.reduce((s, f) => s + f.invested, 0), val = fx.reduce((s, f) => s + (f.v ?? f.invested), 0);
-    const wLigne = n => { const t = trouve(n), m = M[t]; if (!m) return `<span>${esc(n)}<span class="sub">Cours indisponible</span></span>`; const hb = m.h ? m.p / m.h - 1 : null; return `<span class="wn">${esc(n)}<span class="sub">${hb == null ? '' : hb > -.005 ? 'Au plus haut' : `${pctS(hb)} du plus haut`}</span></span><span class="wp">${eur(enEUR(m.p, t))}<span class="sub ${cls(m.c)}">${varPct(m.c)}</span></span><button class="ib${alertesDe(t).length ? ' set' : ''}" data-act="alerte" data-v="${esc(t)}" aria-label="Alerte de prix sur ${esc(n)}" title="Alerte de prix">${ic('bell')}</button>`; };
-    return `<datalist id="lw">${cotes().map(t => `<option value="${esc(nomCote(t))}">`).join('')}</datalist><p class="note" style="margin-bottom:22px">Cours en euros. Variation de la dernière séance et écart avec le plus haut sur un an, hors effet de change. La cloche pose une alerte de prix.</p>` + S.watch.map((w, i) => `<section class="block ${i ? 'full' : ''}"><div class="head"><h2>${esc(w.name)}</h2></div><div class="board">${w.groups.map((g, j) => `<div${g.sector ? '' : ' class="flat"'}>${g.sector ? `<h3>${esc(g.sector)}</h3>` : ''}<ul>${g.items.map((n, k) => `<li>${wLigne(n)}<button class="ib" data-act="wdel" data-v="${i},${j},${k}" aria-label="Retirer ${esc(n)}">${ic('x')}</button></li>`).join('')}</ul><form data-form="watch" data-v="${i},${j}"><input name="n" list="lw" placeholder="Ajouter une valeur" aria-label="Ajouter une valeur${g.sector ? ' dans ' + esc(g.sector) : ''}" autocomplete="off"></form></div>`).join('')}${w.groups.some(g => g.sector) ? `<form data-form="sector" data-v="${i}"><input name="n" placeholder="Nouveau secteur" aria-label="Nouveau secteur" autocomplete="off"></form>` : ''}</div></section>`).join('') +
+    const wLigne = n => { const t = trouve(n), m = M[t]; if (!m) return `<span>${esc(n)}<span class="sub">Cours indisponible</span></span>`; const hb = m.h ? m.p / m.h - 1 : null; return `<span class="wn"><button class="lk" data-act="cote" data-v="${esc(t)}">${esc(n)}</button><span class="sub">${hb == null ? '' : hb > -.005 ? 'Au plus haut' : `${pctS(hb)} du plus haut`}</span></span><span class="wp">${prixE(enEUR(m.p, t))}<span class="sub ${cls(m.c)}">${varPct(m.c)}</span></span><button class="ib${alertesDe(t).length ? ' set' : ''}" data-act="alerte" data-v="${esc(t)}" aria-label="Alerte de prix sur ${esc(n)}" title="Alerte de prix">${ic('bell')}</button>`; };
+    return `<datalist id="lw">${cotes().map(t => `<option value="${esc(nomCote(t))}">`).join('')}</datalist><p class="note" style="margin-bottom:22px">Cours en euros. Variation de la dernière séance et écart avec le plus haut sur un an, hors effet de change. Touche un nom pour voir sa courbe, la cloche pour poser une alerte de prix.</p><div class="filters neuf">${seg('wv', U.wv, Object.entries(CLASSE), 'Classer')}</div>` + (U.wv !== 'liste' ? classement(wLigne) : S.watch.map((w, i) => `<section class="block ${i ? 'full' : ''}"><div class="head"><h2>${esc(w.name)}</h2></div><div class="board">${w.groups.map((g, j) => `<div${g.sector ? '' : ' class="flat"'}>${g.sector ? `<h3>${esc(g.sector)}</h3>` : ''}<ul>${g.items.map((n, k) => `<li>${wLigne(n)}<button class="ib" data-act="wdel" data-v="${i},${j},${k}" aria-label="Retirer ${esc(n)}">${ic('x')}</button></li>`).join('')}</ul><form data-form="watch" data-v="${i},${j}"><input name="n" list="lw" placeholder="Ajouter une valeur" aria-label="Ajouter une valeur${g.sector ? ' dans ' + esc(g.sector) : ''}" autocomplete="off"></form></div>`).join('')}${w.groups.some(g => g.sector) ? `<form data-form="sector" data-v="${i}"><input name="n" placeholder="Nouveau secteur" aria-label="Nouveau secteur" autocomplete="off"></form>` : ''}</div></section>`).join('')) +
     `<section class="block full"><div class="head"><h2>Positions fictives</h2><button class="btn soft" data-act="fict">Ajouter une position fictive</button></div>${fx.length ? `<div class="sheet"><table><thead><tr>${th('Actif')}${th('Quantité', 'num opt')}${th('Investi', 'num')}${th('Cours', 'num opt')}${th('Valeur', 'num')}${th('Gain', 'num')}${th('%', 'num')}<th></th></tr></thead><tbody>${fx.map(f => div([td(`<b>${esc(A(f.asset).name)}</b>`), td(qty(f.qty), 'num opt'), td(eur(f.invested), 'num'), td(eur(f.p), 'num opt'), td(eur(f.v), 'num'), td(eurS(f.g), 'num ' + cls(f.g)), td(pctS(f.g == null ? null : f.g / f.invested), 'num ' + cls(f.g)), td(`<button class="ib" data-act="fdel" data-v="${f.i}" aria-label="Supprimer ${esc(A(f.asset).name)}">${ic('bin')}</button>`, 'acts')])).join('')}<tr class="tot">${td('Total')}<td class="opt"></td>${td(eur(inv), 'num')}<td class="opt"></td>${td(eur(val), 'num')}${td(eurS(val - inv), 'num ' + cls(val - inv))}${td(pctS(val / inv - 1), 'num ' + cls(val - inv))}<td></td></tr></tbody></table></div>` : '<p class="note">Aucune position fictive.</p>'}</section>`;
   },
   reglages() {
@@ -534,7 +538,7 @@ const PAGES = {
   }
 };
 /* ---------- morceaux de page ---------- */
-const posRow = (p, tot) => `<tr class="go" data-act="asset" data-v="${p.acc}|${p.asset}">${td(`<button class="lk" data-act="asset" data-v="${p.acc}|${p.asset}" data-k="as:${p.acc}|${p.asset}">${esc(A(p.asset).name)}</button>${p.noprice ? '<span class="sub">Cours à renseigner</span>' : ''}`)}${td(qty(p.qty), 'num opt')}${td(eur(p.pru), 'num opt')}${td(eur(p.price), 'num opt')}${tdJour(p)}${td(eur(p.cost), 'num opt')}${td(`<b>${eur(p.value)}</b>`, 'num')}${td(eurS(p.gain), 'num ' + cls(p.gain))}${td(pctS(p.gp), 'num ' + cls(p.gain))}${td(`${pct(p.value / tot)}<span class="w ${p.acc}"><i style="width:${p.value / tot * 100}%"></i></span>`, 'num opt')}</tr>`;
+const posRow = (p, tot) => `<tr class="go" data-act="asset" data-v="${p.acc}|${p.asset}">${td(`<button class="lk" data-act="asset" data-v="${p.acc}|${p.asset}" data-k="as:${p.acc}|${p.asset}">${esc(A(p.asset).name)}</button>${p.noprice ? '<span class="sub">Cours à renseigner</span>' : ''}${(m => m?.c == null ? '' : `<span class="sub mob ${dujour(m) ? cls(m.c) : ''}">${varPct(m.c)} ${dujour(m) ? A(p.asset).type === 'Crypto' ? 'sur 24 h' : "aujourd'hui" : 'le ' + dShort(m.t)}</span>`)(M[cle(p.asset)])}`)}${td(qty(p.qty), 'num opt')}${td(eur(p.pru), 'num opt')}${td(prixE(p.price), 'num opt')}${tdJour(p)}${td(eur(p.cost), 'num opt')}${td(`<b>${eur(p.value)}</b>`, 'num')}${td(`${eurS(p.gain)}<span class="sub mob ${cls(p.gain)}">${pctS(p.gp)}</span>`, 'num ' + cls(p.gain))}${td(pctS(p.gp), 'num opt ' + cls(p.gain))}${td(`${pct(p.value / tot)}<span class="w ${p.acc}"><i style="width:${p.value / tot * 100}%"></i></span>`, 'num opt')}${td(mini(cle(p.asset)), 'an1 neuf')}</tr>`;
 function posTable(ps) {
   if (!ps.length) return '<p class="note">Aucune position ouverte sur ce compte.</p>';
   const s = [...ps].sort((a, b) => b.gain - a.gain), neg = Math.max(0, ...s.map(p => -p.gain)), pos = Math.max(0, ...s.map(p => p.gain)), span = neg + pos || 1;
@@ -567,13 +571,13 @@ const AFTER = {
   operations: (F, b, t, doux) => opList(doux),
   dividendes(F) {
     const box = $('#divc'); if (!box) return; const y = $('[data-act=divy][aria-pressed=true]').dataset.v, d = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date.startsWith(y));
-    barChart(box, MOIS.map((m, i) => { const l = d.filter(o => +o.date.slice(5, 7) === i + 1), v = l.reduce((s, o) => s + o.amount, 0); return { x: MC[i], v, title: `${cap(m)} ${y}`, rows: l.length ? [...l.map(o => [A(o.asset).name, eur(o.amount)]), ...(l.length > 1 ? [['Total', eur(v)]] : [])] : [['Aucun dividende', '']] }; }), { all: true, color: 'var(--brand)', cap: v => N2.format(v), fmt: v => clean(N0.format(v) === '0' && v ? N2.format(v) : nf(0, { maximumFractionDigits: 2 }).format(v)) + '\u00a0€', axis: 54, label: `Dividendes par mois en ${y}` });
+    barChart(box, MOIS.map((m, i) => { const l = d.filter(o => +o.date.slice(5, 7) === i + 1), v = l.reduce((s, o) => s + o.amount, 0); return { x: MC[i], v, title: `${cap(m)} ${y}`, rows: l.length ? [...l.map(o => [A(o.asset).name, eur(o.amount)]), ...(l.length > 1 ? [['Total', eur(v)]] : [])] : [['Aucun dividende', '']] }; }), { all: true, color: 'var(--brand)', cap: v => discret ? '' : N2.format(v), fmt: v => discret ? CACHE + '\u00a0€' : clean(N0.format(v) === '0' && v ? N2.format(v) : nf(0, { maximumFractionDigits: 2 }).format(v)) + '\u00a0€', axis: 54, label: `Dividendes par mois en ${y}` });
   },
 performance: F => dessinPerf(F)
 };
 function opList(doux) {
   const F = FA(), q = U.opQ.trim().toLowerCase(), l = sorted().filter(o => F.includes(o.acc) && (!U.opT || o.type === U.opT) && (!U.opY || o.date.startsWith(U.opY)) && (!q || `${o.asset ? A(o.asset).name + ' ' + A(o.asset).ticker : ''} ${TYPES[o.type]} ${o.note || ''}`.toLowerCase().includes(q))).reverse();
-  pose($('#opl'), l.length ? `<p class="note" style="margin-bottom:10px">${l.length} opération${l.length > 1 ? 's' : ''}</p><div class="sheet"><table><thead><tr>${th('Date')}${th('Opération')}${th('Compte', 'opt')}${th('Quantité', 'num opt')}${th('Cours', 'num opt')}${th('Frais', 'num opt')}${th('Montant', 'num')}<th></th></tr></thead><tbody>${l.map(o => div([td(dOp(o), 'date'), td(`${TYPES[o.type]}${o.asset ? ` <button class="lk" data-act="asset" data-v="${o.acc}|${o.asset}">${esc(A(o.asset).name)}</button>` : ''}${o.note ? `<span class="sub">${esc(o.note)}</span>` : ''}`), td(tag(o.acc), 'opt'), td(o.type === 'split' ? '× ' + qty(o.qty) : o.qty ? qty(o.qty) : '', 'num opt'), td(o.price != null && o.type !== 'gratuit' ? eur(o.price) : '', 'num opt'), td(o.fees ? eur(o.fees) : '', 'num opt'), td(o.type === 'split' || o.type === 'gratuit' ? '' : eurS(cashOf(o)), 'num ' + (cashOf(o) > 0 ? 'up' : '')), td(`<button class="ib" data-act="edit" data-v="${o.id}" aria-label="Modifier">${ic('pen')}</button><button class="ib" data-act="del" data-v="${o.id}" aria-label="Supprimer">${ic('bin')}</button>`, 'acts')])).join('')}</tbody></table></div>` : '<div class="empty"><p>Aucune opération ne correspond à ces filtres.</p><button class="btn soft" data-act="clearf">Effacer les filtres</button></div>', doux);
+  pose($('#opl'), l.length ? `<p class="note" style="margin-bottom:10px">${l.length} opération${l.length > 1 ? 's' : ''}</p><div class="sheet"><table><thead><tr>${th('Date')}${th('Opération')}${th('Compte', 'opt')}${th('Quantité', 'num opt')}${th('Cours', 'num opt')}${th('Frais', 'num opt')}${th('Montant', 'num')}<th></th></tr></thead><tbody>${l.slice(0, U.opN || 60).map(o => div([td(dOp(o), 'date'), td(`${TYPES[o.type]}${o.asset ? ` <button class="lk" data-act="asset" data-v="${o.acc}|${o.asset}">${esc(A(o.asset).name)}</button>` : ''}${o.note ? `<span class="sub">${esc(noteOp(o))}</span>` : ''}`), td(tag(o.acc), 'opt'), td(o.type === 'split' ? '× ' + qty(o.qty) : o.qty ? qty(o.qty) : '', 'num opt'), td(o.price != null && o.type !== 'gratuit' ? eur(o.price) : '', 'num opt'), td(o.fees ? eur(o.fees) : '', 'num opt'), td(o.type === 'split' || o.type === 'gratuit' ? '' : eurS(cashOf(o)), 'num ' + (cashOf(o) > 0 ? 'up' : '')), td(`<button class="ib" data-act="edit" data-v="${o.id}" aria-label="Modifier">${ic('pen')}</button><button class="ib" data-act="del" data-v="${o.id}" aria-label="Supprimer">${ic('bin')}</button>`, 'acts')], ` class="go" data-act="edit" data-v="${o.id}"`)).join('')}</tbody></table></div>${l.length > (U.opN || 60) ? `<p class="suite"><button class="btn soft" data-act="opplus">Afficher les ${l.length - (U.opN || 60)} suivantes</button></p>` : ''}` : '<div class="empty"><p>Aucune opération ne correspond à ces filtres.</p><button class="btn soft" data-act="clearf">Effacer les filtres</button></div>', doux);
 }
 
 /* ---------- dialogues ---------- */
@@ -603,7 +607,7 @@ function drawOp() {
     <div class="grid">${REST.includes(t) ? `<label class="f f6"><span>Type</span><select name="rest">${REST.map(k => `<option value="${k}" ${t === k ? 'selected' : ''}>${TYPES[k]}</option>`).join('')}</select></label>` : ''}
     <label class="f"><span>Compte</span><select name="acc">${ALL.map(a => `<option value="${a}" ${D.acc === a ? 'selected' : ''}>${ACC[a]}</option>`).join('')}</select></label><label class="f"><span>Date</span><input type="date" name="date" value="${D.date}" max="${today()}" required></label>
     ${as}${f}<label class="f f6"><span>Note (facultatif)</span><input name="note" value="${esc(D.s.note)}" autocomplete="off"></label></div><div class="recap" id="recap"></div><p class="err" id="operr" role="alert" hidden></p>
-    <div class="df"><button type="button" class="btn soft" data-act="close">Annuler</button><button class="btn main">${D.id ? 'Enregistrer' : 'Ajouter'}</button></div></form>`);
+    <div class="df">${D.id ? `<button type="button" class="btn danger" data-act="delop" data-v="${D.id}">Supprimer</button>` : ''}<button type="button" class="btn soft" data-act="close">Annuler</button><button class="btn main">${D.id ? 'Enregistrer' : 'Ajouter'}</button></div></form>`);
   if (foc) { const n = $(`[name="${foc}"]${foc === 'type' ? ':checked' : ''}`, dlg); n?.focus(); } else $('[name=qty],[name=amount]', dlg)?.focus();
   recap();
 }
@@ -655,9 +659,10 @@ function submitOp() {
 function openAsset(k) {
   const [acc, id] = k.split('|'), b = book(), p = b.list.find(x => x.acc === acc && x.asset === id); if (!p) return; const a = A(id), ops = sorted().filter(o => o.acc === acc && o.asset === id).reverse(), pr = S.prices[id], ta = totals([acc], b);
   open(`${head(esc(a.name), `<p class="muted">${tag(acc)} &nbsp;${esc([a.type, a.ticker, a.type === 'Action' ? a.sector : '', a.type === 'Crypto' ? '' : a.zone].filter(Boolean).join(', '))}</p>`)}<div class="db">
-    <dl class="facts">${p.qty ? `<div><dt>Valeur</dt><dd>${eur(p.value)}</dd></div><div><dt>Gain</dt><dd class="${cls(p.gain)}">${eurS(p.gain)}</dd></div><div><dt>Gain %</dt><dd class="${cls(p.gain)}">${pctS(p.gp)}</dd></div><div><dt>Quantité</dt><dd>${qty(p.qty)}</dd></div><div><dt>PRU</dt><dd>${eur(p.pru)}</dd></div><div><dt>Cours${pr ? ` du ${dShort(pr.t)}` : ''}</dt><dd>${pr ? eur(p.price) : 'À renseigner'}</dd></div><div><dt>Investi</dt><dd>${eur(p.cost)}</dd></div><div><dt>Poids dans le ${ACC[acc] === 'Cryptos' ? 'compte' : ACC[acc]}</dt><dd>${pct(p.value / ta.value)}</dd></div>` : `<div><dt>Acheté</dt><dd>${eur(p.soldCost)}</dd></div><div><dt>Vendu</dt><dd>${eur(p.sold)}</dd></div>`}${p.sold ? `<div><dt>Résultat des ventes</dt><dd class="${cls(p.real)}">${eurS(p.real)}</dd></div>` : ''}${p.div ? `<div><dt>Dividendes</dt><dd>${eur(p.div)}</dd></div>` : ''}</dl>${a.type === 'Action' ? ratios(cle(id)) : ''}
+    <dl class="facts">${p.qty ? `<div><dt>Valeur</dt><dd>${eur(p.value)}</dd></div><div><dt>Gain</dt><dd class="${cls(p.gain)}">${eurS(p.gain)}</dd></div><div><dt>Gain %</dt><dd class="${cls(p.gain)}">${pctS(p.gp)}</dd></div><div><dt>Quantité</dt><dd>${qty(p.qty)}</dd></div><div><dt>PRU</dt><dd>${eur(p.pru)}</dd></div><div><dt>Cours${pr ? ` du ${dShort(pr.t)}` : ''}</dt><dd>${pr ? prixE(p.price) : 'À renseigner'}</dd></div><div><dt>Investi</dt><dd>${eur(p.cost)}</dd></div><div><dt>Poids dans le ${ACC[acc] === 'Cryptos' ? 'compte' : ACC[acc]}</dt><dd>${pct(p.value / ta.value)}</dd></div>` : `<div><dt>Acheté</dt><dd>${eur(p.soldCost)}</dd></div><div><dt>Vendu</dt><dd>${eur(p.sold)}</dd></div>`}${p.sold ? `<div><dt>Résultat des ventes</dt><dd class="${cls(p.real)}">${eurS(p.real)}</dd></div>` : ''}${p.div ? `<div><dt>Dividendes</dt><dd>${eur(p.div)}</dd></div>` : ''}</dl>${cle(id) ? courbeHTML : ''}${a.type === 'Action' ? ratios(cle(id)) : ''}
     <div class="df gestes"><button class="btn main" data-act="opfor" data-v="achat|${k}">Acheter</button>${p.qty ? `<button class="btn soft" data-act="opfor" data-v="vente|${k}">Vendre</button>` : ''}${a.type === 'Crypto' ? '' : `<button class="btn soft" data-act="opfor" data-v="dividende|${k}">Dividende</button>`}<button class="btn soft" data-act="fiche" data-v="${id}">Modifier la fiche</button>${M[cle(id)] ? `<button class="btn soft" data-act="alerte" data-v="${esc(cle(id))}">Alerte de prix</button>` : ''}</div>
-    <h3>Historique</h3><table class="histo"><tbody>${ops.map(o => div([td(dOp(o), 'date'), td(`${TYPES[o.type]}${o.qty ? ` <span class="muted">${o.type === 'split' ? '×' : ''}${qty(o.qty)}${o.price != null ? ' à ' + eur(o.price) : ''}</span>` : ''}${o.note ? `<span class="sub">${esc(o.note)}</span>` : ''}`), td(o.type === 'split' || o.type === 'gratuit' ? '' : eurS(cashOf(o)), 'num'), td(`<button class="ib" data-act="edit" data-v="${o.id}" aria-label="Modifier">${ic('pen')}</button>`, 'acts')])).join('')}</tbody></table></div>`, true);
+    <h3>Historique</h3><table class="histo"><tbody>${ops.map(o => div([td(dOp(o), 'date'), td(`${TYPES[o.type]}${o.qty ? ` <span class="muted">${o.type === 'split' ? '×' : ''}${qty(o.qty)}${o.price != null ? ' à ' + eur(o.price) : ''}</span>` : ''}${o.note ? `<span class="sub">${esc(noteOp(o))}</span>` : ''}`), td(o.type === 'split' || o.type === 'gratuit' ? '' : eurS(cashOf(o)), 'num'), td(`<button class="ib" data-act="edit" data-v="${o.id}" aria-label="Modifier">${ic('pen')}</button>`, 'acts')])).join('')}</tbody></table></div>`, true);
+  if (cle(id)) courbe(cle(id), ops, p.qty ? p.pru : null);
 }
 function openFiche(id) { const a = A(id); open(`${head('Modifier la fiche')}<form class="db" data-form="fiche" data-v="${id}">${newAsset(a).replace('class="newa"', 'class="grid"')}<div class="df"><button type="button" class="btn soft" data-act="close">Annuler</button><button class="btn main">Enregistrer</button></div></form>`); }
 function openPrices() {
@@ -736,7 +741,7 @@ function rapproche() {
   for (const d of out) { const c = Object.values(nets).filter(n => n.acc === d.acc).map(n => n.r).sort((a, b) => a - b), q = nets[d.k]?.r ?? c[c.length >> 1] ?? (d.acc === 'PEA' ? 1 : .7); d.net = Math.max(.01, +(d.brut * Math.min(1.05, Math.max(.2, q))).toFixed(2)); }
   return out;
 }
-const divOp = d => ({ id: 'd-' + d.key, date: d.pay, type: 'dividende', acc: d.acc, asset: d.asset, amount: d.net, auto: true, note: `Montant estimé : ${qty(d.qty)} × ${eur(d.brut / d.qty)} brut` });
+const divOp = d => ({ id: 'd-' + d.key, date: d.pay, type: 'dividende', acc: d.acc, asset: d.asset, amount: d.net, auto: true, note: `Montant estimé : ${qtyV(d.qty)} × ${prixE(d.brut / d.qty)} brut` });
 function autoDiv() {
   if (S.settings.divauto === false) return [];
   const f = S.settings.divfrom ||= today(), vus = S.settings.divvus ||= {}, l = dividendes().filter(d => !d.op && d.pay >= f && d.pay <= today() && !vus[d.key]);
@@ -786,7 +791,7 @@ async function actualise(manual) {
   if (!dlg.open && !typing || was) { rafraichir(); if (was) openPrices(); }
   if (nd.length) toast(`Dividende${nd.length > 1 ? 's' : ''} ajouté${nd.length > 1 ? 's' : ''} : ${nd.map(d => `${A(d.asset).name} ${eur(d.net)}`).join(', ')}. Montant estimé, à vérifier.`);
   else if (manual) toast(fail.length ? `Pas de réponse pour : ${fail.join(', ')}. Les anciens cours sont conservés.` : feuille() ? 'Cours actualisés' : 'Cryptos et euro/dollar actualisés. Actions et ETF : à saisir, ou à automatiser dans Réglages.');
-  cloture(); return fail;
+  cloture(); histoDetenus(); return fail;
 }
 
 /* ---------- fichiers ---------- */
@@ -805,6 +810,8 @@ function theme() { const t = S.settings.theme, d = t === 'dark' || (t !== 'light
 /* ---------- évènements ---------- */
 const ACT = {
   ...ACT_SYNC,
+  discret: basculeDiscret, cote: openCote, opcote: acheteCote, co: v => { U.co = v; dessineCourbe(); }, wv: v => { U.wv = v; render(); }, opplus: () => { U.opN += 100; opList(); },
+  delop: v => { dlg.close(); ACT.del(v); },
   alerte: openAlerte, autoon: autoChoisir, autooff: async () => { await idb('readwrite', x => x.delete('h')); auto.h = null; render(); },
   divauto: () => { S.settings.divauto = S.settings.divauto === false; if (S.settings.divauto) S.settings.divfrom = today(); save(false); render(); },
   divok: v => commit(() => { delete S.ops.find(o => o.id === v).auto; }, 'Montant confirmé'),
@@ -862,7 +869,7 @@ addEventListener('hashchange', () => { if (dlg.open) dlg.close(); hideTip(); ren
 let rz, rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rz); rz = setTimeout(render, 120); });
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => { theme(); render(); });
 
-load(); theme(); save(false);
+load(); theme(); boutonDiscret(); save(false);
 (document.fonts?.ready || Promise.resolve()).then(() => {
   render();
   /* cryptos : à l'ouverture, au retour sur la page, puis chaque minute tant qu'elle est visible.
