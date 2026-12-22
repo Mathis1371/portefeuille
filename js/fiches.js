@@ -12,7 +12,9 @@ function lireCrois(rows) {
   for (const { c } of rows.slice(1)) { const t = String(c[0]?.v || '').trim().toUpperCase(); if (t) o[t] = { an: c[1]?.v === 'exercice', d: dateF(c[2]?.v), ca: [n(c[3]?.v), n(c[4]?.v)], b: [n(c[5]?.v), n(c[6]?.v)], sca: suite2(c[7]?.v), sb: suite2(c[8]?.v), n: insec(c[9]?.v), al: c[10]?.v || '' }; }
   return o;
 }
-const lirePoints = s => insec(s).split('|').map(x => { const i = x.indexOf('>'); return i < 0 ? null : [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }).filter(x => x && x[0] && x[1]);
+/* « thème > texte », suivi de « > aaaa-mm-jj » quand le point vient d'une nouvelle récente */
+const lirePoints = s => insec(s).split('|').map(x => { const [k, ...r] = x.split('>').map(y => y.trim()), d = r.length > 1 && /^\d{4}-\d\d-\d\d$/.test(r.at(-1)) ? r.pop() : null; return r.length ? [k, r.join(' > '), ...(d ? [d] : [])] : null; }).filter(x => x && x[0] && x[1]);
+const datePt = d => { const n = (Date.parse(today()) - Date.parse(d)) / 864e5, t = d.slice(0, 4) === today().slice(0, 4) || n < 300 ? dShort(d).replace(/^1 /, '1er ') : dLong(d); return ` <small${n < 10 ? ' class="nv"' : ''}>${n < 10 ? 'Nouveau, le' : 'Le'} ${t}</small>`; };
 function lireAvis(rows) {
   if (rows[0]?.c[0]?.v !== 'Code') throw new Error('onglet'); const o = {};
   for (const { c } of rows.slice(1)) { const t = String(c[0]?.v || '').trim().toUpperCase(); if (t) o[t] = { d: dateF(c[1]?.v), p: c[2]?.v || '', plus: lirePoints(c[3]?.v), moins: lirePoints(c[4]?.v) }; }
@@ -96,10 +98,10 @@ function points(t) {
   const tri = l => l.map((x, i) => [x, i]).sort((x, y) => (ORDRE.indexOf(x[0][0]) + 1 || 9) - (ORDRE.indexOf(y[0][0]) + 1 || 9) || x[1] - y[1]).map(x => x[0]);
   return { plus: tri([...plus, ...(a?.plus || [])]), moins: tri([...moins, ...(a?.moins || [])]), a };
 }
-const listeP = (l, c, n) => `<div class="pm ${c}"><h4>${ic(c)}${n}</h4>${l.length ? `<ul>${l.map(([k, x]) => `<li><b>${esc(k)}</b> ${esc(x)}</li>`).join('')}</ul>` : '<p class="note">Rien de marquant.</p>'}</div>`;
-/* des résultats plus récents que les points écrits, ou des points de plus de quatre mois */
-function perime(t, a) { if (!a?.d) return ''; const r = (S.res || []).some(x => x.t === t && x.d > a.d && x.d < today()), v = Date.now() - Date.parse(a.d) > 125 * 864e5; return r || v ? ` <b>${r ? 'De nouveaux résultats sont sortis depuis' : 'Ils ont plus de quatre mois'} : ils sont à revoir.</b>` : ''; }
-const sourceP = (t, a, seul) => a ? `${seul ? "Perspectives, activité et risques : d'après les" : 'Les autres viennent des'} ${esc(a.p || 'derniers résultats')}, lus le ${dLong(a.d)}.${perime(t, a)}` : 'Les points sur l\'activité et les perspectives ne sont pas encore écrits pour cette action.';
+const listeP = (l, c, n) => `<div class="pm ${c}"><h4>${ic(c)}${n}</h4>${l.length ? `<ul>${l.map(([k, x, d]) => `<li><b>${esc(k)}</b> ${esc(x)}${d ? datePt(d) : ''}</li>`).join('')}</ul>` : '<p class="note">Rien de marquant.</p>'}</div>`;
+/* des résultats plus récents que la dernière relecture, ou une relecture hebdomadaire arrêtée depuis plus d'un mois */
+function perime(t, a) { if (!a?.d) return ''; const r = (S.res || []).some(x => x.t === t && x.d > a.d && x.d < today()), v = Date.now() - Date.parse(a.d) > 31 * 864e5; return r || v ? ` <b>${r ? 'De nouveaux résultats sont sortis depuis' : 'La dernière relecture a plus d\'un mois'} : ces points sont à revoir.</b>` : ''; }
+const sourceP = (t, a, seul) => a ? `${seul ? "Perspectives, activité et risques : d'après les" : 'Les autres viennent des'} ${esc(a.p || 'derniers résultats')} et de l'actualité, relus le ${dLong(a.d)}.${perime(t, a)}` : 'Les points sur l\'activité et les perspectives ne sont pas encore écrits pour cette action.';
 function avisHTML(t) {
   const p = points(t); if (!p.a && !FI.c?.[t] && !p.plus.length && !p.moins.length) return '';
   return `<h3>Pourquoi l'acheter, ou non</h3><div class="duo">${listeP(p.plus, 'plus', 'Points positifs')}${listeP(p.moins, 'moins', 'Points négatifs')}</div><p class="note">Valorisation, croissance, ROCE et cours suivent les chiffres du moment. ${sourceP(t, p.a)} C'est une aide pour réfléchir, pas un conseil d'achat.</p>`;

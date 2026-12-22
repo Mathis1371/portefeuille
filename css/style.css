@@ -550,7 +550,7 @@ html:not(.clavier) .dh .ib:focus-visible{outline:none}
 .pm h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:15px;font-weight:600}
 .pm h4 .ico{width:20px;height:20px;padding:3px;border-radius:50%;flex:none;background:var(--wash);stroke-width:2.6}.pm.plus .ico{color:var(--up)}.pm.moins .ico{color:var(--down)}
 .pm ul{list-style:none;margin:0;padding:0;display:grid;gap:9px}.pm li{font-size:15px;line-height:1.42;padding-left:12px;border-left:2px solid var(--upbar)}.pm.moins li{border-color:var(--downbar)}
-.pm li b{font-weight:600}.pm li b::after{content:" :"}
+.pm li small{font-size:13px;color:var(--muted);white-space:nowrap}.pm li small.nv{color:var(--brand);font-weight:600}.pm li b{font-weight:600}.pm li b::after{content:" :"}
 .block>.pm+.pm{margin-top:20px}.block>.pm+.note{margin-top:16px}
 .pc{display:inline-block;flex:none;width:11px;height:11px;border-radius:3px;margin-right:8px;background:var(--c)}.c0{--c:var(--c0)}.c1{--c:var(--c1)}
 :root{--c0:var(--pea);--c1:var(--cto)}
