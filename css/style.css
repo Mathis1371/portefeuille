@@ -446,3 +446,18 @@ body,.band,.sheet,dialog{transition:background-color .25s}
 .pt{display:inline-block;margin-right:6px}.pt.est{margin-left:10px}
 .rien{color:var(--faint)}
 @media(max-width:720px){.caldiv{margin-bottom:28px}.mois{grid-template-columns:1fr;gap:16px}.mois .rien{display:none}.mois li li{min-height:40px;align-items:center}}
+
+/* bilan, exposition, face au S&P 500, simulateur */
+:root{--viaetf:color-mix(in srgb,var(--brand) 42%,var(--sheet))}
+.stats dt a{color:inherit;text-decoration-color:var(--faint);text-underline-offset:3px}
+a.btn{text-decoration:none}
+.phrase{max-width:92ch}
+#main section.block .lead:last-child{margin-bottom:0}
+.src.pos .sum>:last-child{font-weight:650}
+.expo li{align-items:center}.expo small{display:block;font-size:13px;color:var(--muted)}
+.expo .track{display:flex;gap:2px}.expo .track i{border-radius:0}.expo .track i:last-child{border-radius:0 4px 4px 0}.expo .track .via{background:var(--viaetf)}
+#face h3{margin-bottom:6px}#face .histo{margin:10px 0}#face .histo th{padding-left:0}#face .histo th.num{padding-right:0}#face .histo td:first-child{padding-left:0}#face .histo td:last-child{padding-right:0}
+.parts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.parts .btn{min-height:34px;padding:4px 12px;font-weight:500}
+#sim .gros{border-top:1px solid var(--line);padding-top:8px;margin-top:4px;font-size:19px}
+.ouv{margin-top:16px}.regle{margin-top:14px}
+@media(max-width:720px){.face th,.face td{padding-inline:7px}.face td:first-child,.face th:first-child{padding-left:12px}.face .lk{white-space:normal}.expo li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 56px}}

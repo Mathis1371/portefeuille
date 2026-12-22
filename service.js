@@ -1,5 +1,5 @@
 /* Réseau d'abord, pour avoir toujours la dernière version ; copie gardée si le réseau manque. Ne touche qu'aux fichiers du site. */
-const COPIE = 'portefeuille-site', F = ['./', 'index.html', 'manifest.webmanifest', 'css/police.css', 'css/style.css', 'donnees/depart.js', 'js/suivi.js', 'js/performance.js', 'js/synchro.js', 'js/cours.js', 'js/app.js', 'js/hors-ligne.js', 'icones/icone-180.png'];
+const COPIE = 'portefeuille-site', F = ['./', 'index.html', 'manifest.webmanifest', 'css/police.css', 'css/style.css', 'donnees/depart.js', 'js/suivi.js', 'js/performance.js', 'js/synchro.js', 'js/cours.js', 'js/analyses.js', 'js/app.js', 'js/hors-ligne.js', 'icones/icone-180.png'];
 addEventListener('install', e => { e.waitUntil(caches.open(COPIE).then(c => c.addAll(F.map(f => new Request(f, { cache: 'no-cache' })))).then(() => skipWaiting())); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {

@@ -372,7 +372,7 @@ const ICON = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>', moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>'
 };
 const ic = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-const VIEWS = { apercu: "Vue d'ensemble", positions: 'Positions', operations: 'Opérations', dividendes: 'Dividendes', performance: 'Performance', watchlist: 'Watchlist', reglages: 'Réglages' };
+const VIEWS = { apercu: "Vue d'ensemble", positions: 'Positions', operations: 'Opérations', dividendes: 'Dividendes', performance: 'Performance', watchlist: 'Watchlist', reglages: 'Réglages', bilan: "Bilan de l'année" };
 const U = { acc: 'ALL', range: 'all', sort: { k: 'value', d: -1 }, alloc: 'pos', opT: '', opY: '', opQ: '', divY: null, perf: 'all', off: {}, last: null, wv: 'liste', co: '12', opN: 60 };
 const view = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'apercu'; };
 const FA = () => U.acc === 'ALL' ? ALL : [U.acc];
@@ -415,7 +415,7 @@ function rafraichir() {
 function peindre(doux) {
   const foc = document.activeElement?.dataset?.k, v = view(), b = book(), F = FA(), t = totals(F, b), pane = v !== 'watchlist' && v !== 'reglages';
   document.title = `${VIEWS[v]} – Portefeuille`;
-  if (pose($('#nav'), Object.entries(VIEWS).filter(([k]) => k !== 'reglages').map(([k, n]) => `<a href="#${k}" data-k="nav:${k}" ${k === v ? 'aria-current="page"' : ''}>${ic(k)}${k === 'apercu' ? `<span class="long">${n}</span><span class="court">Accueil</span>` : k === 'performance' ? `<span class="long">${n}</span><span class="court">Perf.</span>` : `<span>${n}</span>`}</a>`).join(''), true)) { const nv = $('#nav'), c = $('[aria-current]', nv); nv.scrollLeft = c ? c.offsetLeft - nv.offsetLeft - (nv.clientWidth - c.offsetWidth) / 2 : 0; }
+  if (pose($('#nav'), Object.entries(VIEWS).filter(([k]) => k !== 'reglages' && k !== 'bilan').map(([k, n]) => `<a href="#${k}" data-k="nav:${k}" ${k === (v === 'bilan' ? 'performance' : v) ? 'aria-current="page"' : ''}>${ic(k)}${k === 'apercu' ? `<span class="long">${n}</span><span class="court">Accueil</span>` : k === 'performance' ? `<span class="long">${n}</span><span class="court">Perf.</span>` : `<span>${n}</span>`}</a>`).join(''), true)) { const nv = $('#nav'), c = $('[aria-current]', nv); nv.scrollLeft = c ? c.offsetLeft - nv.offsetLeft - (nv.clientWidth - c.offsetWidth) / 2 : 0; }
   status(b); $('#gear').toggleAttribute('aria-current', v === 'reglages'); const late = lie.cle ? !!lie.etat && lie.etat !== 'reseau' || !storageOK : (S.settings.unsaved || 0) >= 5 || !storageOK; $('#gear').classList.toggle('old', late); $('#gear').title = late ? lie.cle ? 'Réglages : la synchronisation est arrêtée' : 'Réglages : pense à télécharger une sauvegarde' : 'Réglages';
   $('#tabs').hidden = !pane; $('#hero').classList.toggle('compact', v !== 'apercu');
   pose($('#tabs'), [['ALL', 'Tout'], ...Object.entries(ACC)].map(([k, n]) => `<button data-act="acc" data-v="${k}" data-k="acc:${k}" aria-pressed="${k === U.acc}"><b>${n}</b><span>${eur(k === 'ALL' ? totals(ALL, b).value : totals([k], b).value)}</span></button>`).join(''), doux);
@@ -441,7 +441,7 @@ function status(b) {
 function hero(v, t, F) {
   const h = $('#hero');
   if (v !== 'apercu') {
-    const sub = { positions: `${eur(t.hold)} investis en bourse et en cryptos, ${eur(t.cash)} de liquidités.${ligneMaj(book())}`, operations: 'Chaque achat, vente, versement ou dividende met à jour tout le reste.', dividendes: 'Montants reçus, au mois où ils ont été versés.', performance: 'Les versements sont retirés du calcul : seule compte la variation des placements.', watchlist: 'Les valeurs que tu surveilles et tes positions fictives.', reglages: 'Cours automatiques, sauvegarde, affichage et contrôle des données importées.' }[v];
+    const sub = { positions: `${eur(t.hold)} investis en bourse et en cryptos, ${eur(t.cash)} de liquidités.${ligneMaj(book())}`, operations: 'Chaque achat, vente, versement ou dividende met à jour tout le reste.', dividendes: 'Montants reçus, au mois où ils ont été versés.', performance: 'Les versements sont retirés du calcul : seule compte la variation des placements.', bilan: 'Une année en une page. Chaque nouvelle année s\'ajoute seule.', watchlist: 'Les valeurs que tu surveilles et tes positions fictives.', reglages: 'Cours automatiques, sauvegarde, affichage et contrôle des données importées.' }[v];
     h.innerHTML = `<h1 class="title">${VIEWS[v]}</h1><p class="sentence">${sub}</p>`; U.last = null; return;
   }
   if (!$('.total', h)) h.innerHTML = '<div class="heroline"><div><h1 class="total"></h1><p class="sentence"></p></div><div id="hr"></div></div><div class="herochart"></div><div class="key"><span style="--c:var(--btn)"><i></i>Valeur du portefeuille</span><span style="--c:var(--onband2)"><i></i>Total versé</span></div>';
@@ -470,7 +470,7 @@ const PAGES = {
     const ops = sorted().filter(o => F.includes(o.acc) && o.type !== 'ajustement' && o.type !== 'interet' && o.p !== '?').reverse().slice(0, 6);
     return `<dl class="stats">
       <div><dt>${cap(MOIS[+curMonth().slice(5) - 1])}, en cours</dt><dd class="${cls(live ? cur.perf : 0)}">${eurS(live ? cur.perf : 0)}<small>${pctS(live ? cur.pp : 0)} sur le mois</small></dd></div>
-      <div><dt>Année ${y}</dt><dd class="${cls(yr?.perf)}">${eurS(yr?.perf ?? 0)}<small>${pctS(yr?.pp ?? 0)}${F.length === 1 && F[0] === 'CRYPTO' ? '' : yr?.idx.sp500 != null ? `, S&amp;P 500 ${pctS(yr.idx.sp500)}${yr.to !== yr.last ? ` à fin ${MOIS[+yr.to.slice(5) - 1]}` : ''}` : ''}</small></dd></div>
+      <div><dt><a href="#bilan" title="Voir le bilan">Année ${y}</a></dt><dd class="${cls(yr?.perf)}">${eurS(yr?.perf ?? 0)}<small>${pctS(yr?.pp ?? 0)}${F.length === 1 && F[0] === 'CRYPTO' ? '' : yr?.idx.sp500 != null ? `, S&amp;P 500 ${pctS(yr.idx.sp500)}${yr.to !== yr.last ? ` à fin ${MOIS[+yr.to.slice(5) - 1]}` : ''}` : ''}</small></dd></div>
       <div><dt>Dividendes ${y}</dt><dd>${eur(dy)}<small>${eur(da)} depuis le début</small></dd></div>
       <div><dt>Liquidités</dt><dd>${eur(t.cash)}<small>${pct(t.value ? t.cash / t.value : 0)} du portefeuille</small></dd></div></dl>
     ${mesValeurs(F, b)}
@@ -494,7 +494,8 @@ const PAGES = {
         <tr class="tot"><td>Total</td><td class="opt" colspan="4"></td><td class="num opt">${eur(ps.reduce((s, p) => s + p.cost, 0))}</td><td class="num">${eur(ta.value)}</td><td class="num ${cls(ta.latent)}">${eurS(ta.latent)}${ps.length ? `<span class="sub mob ${cls(ta.latent)}">${pctS(ta.latent / ps.reduce((s, p) => s + p.cost, 0))}</span>` : ''}</td><td class="num opt ${cls(ta.latent)}">${pctS(ps.length ? ta.latent / ps.reduce((s, p) => s + p.cost, 0) : null)}</td><td class="opt"></td><td class="an1"></td></tr></tbody>`;
     }).join('');
     const closed = b.list.filter(p => F.includes(p.acc) && p.sold && !p.qty).sort((a, c) => a.last < c.last ? 1 : -1);
-    return `<div class="sheet"><table><thead><tr>${H.map(([k, n, c = '']) => `<th scope="col" class="${c}" ${S0.k === k ? `aria-sort="${S0.d < 0 ? 'descending' : 'ascending'}"` : ''}><button data-act="sort" data-v="${k}" data-k="sort:${k}">${n}</button></th>`).join('')}${th('Poids', 'num opt')}${th('Sur un an', 'an1 neuf')}</tr></thead>${groups}</table></div>
+    return `${held(b).some(p => F.includes(p.acc)) ? '<div class="filters neuf"><button class="btn soft" data-act="simu">Simuler une vente</button><button class="btn soft" data-act="resultats">Dates de résultats</button></div>' : ''}<div class="sheet"><table><thead><tr>${H.map(([k, n, c = '']) => `<th scope="col" class="${c}" ${S0.k === k ? `aria-sort="${S0.d < 0 ? 'descending' : 'ascending'}"` : ''}><button data-act="sort" data-v="${k}" data-k="sort:${k}">${n}</button></th>`).join('')}${th('Poids', 'num opt')}${th('Sur un an', 'an1 neuf')}</tr></thead>${groups}</table></div>
+    ${blocExpo(F, b)}
     <section class="block full"><div class="head"><h2>Positions clôturées</h2>${closed.length ? `<span class="muted">Résultat des ventes : <b class="${cls(t.real)}">${eurS(t.real)}</b></span>` : ''}</div>
     ${closed.length ? `<div class="sheet"><table><thead><tr>${th('Actif')}${th('Compte', 'opt')}${th('Période', 'opt')}${th('Acheté', 'num opt')}${th('Vendu', 'num')}${th('Résultat', 'num')}${th('%', 'num')}</tr></thead><tbody>${closed.map(p => `<tr class="go" data-act="asset" data-v="${p.acc}|${p.asset}">${td(`<button class="lk" data-act="asset" data-v="${p.acc}|${p.asset}">${esc(A(p.asset).name)}</button>`)}${td(tag(p.acc), 'opt')}${td(`${mShort(p.first)} à ${mShort(p.last)}`, 'opt muted')}${td(eur(p.soldCost), 'num opt')}${td(eur(p.sold), 'num')}${td(eurS(p.real), 'num ' + cls(p.real))}${td(pctS(p.real / p.soldCost), 'num ' + cls(p.real))}</tr>`).join('')}</tbody></table></div>` : '<p class="note">Aucune position entièrement vendue sur ce compte.</p>'}</section>`;
   },
@@ -516,6 +517,7 @@ const PAGES = {
     <section class="block"><div class="head"><h2>Rendement par actif</h2></div><table><thead><tr>${th('Actif')}${th('Investi', 'num')}${th('Reçu', 'num')}${th('Rendement', 'num')}</tr></thead><tbody>${yl.map(p => div([td(esc(A(p.asset).name) + (p.qty ? '' : ' <span class="muted">(vendu)</span>')), td(eur(p.cost + p.soldCost), 'num'), td(eur(p.div), 'num'), td(pct(p.div / (p.cost + p.soldCost)), 'num')])).join('')}</tbody></table><p class="note" style="margin-top:12px">Total des dividendes reçus depuis l'achat, rapporté au montant investi.</p></section></div>`;
   },
   performance: (F, b, t) => pagePerf(F, b, t),
+  bilan: F => pageBilan(F),
   watchlist() {
     const fx = S.fict.map((f, i) => { const p = priceEUR(f.asset), v = p == null ? null : p * f.qty; return { ...f, i, p, v, g: v == null ? null : v - f.invested }; }), inv = fx.reduce((s, f) => s + f.invested, 0), val = fx.reduce((s, f) => s + (f.v ?? f.invested), 0);
     const wLigne = n => { const t = trouve(n), m = M[t]; if (!m) return `<span>${esc(n)}<span class="sub">Cours indisponible</span></span>`; const hb = m.h ? m.p / m.h - 1 : null; return `<span class="wn"><button class="lk" data-act="cote" data-v="${esc(t)}">${esc(n)}</button><span class="sub">${hb == null ? '' : hb > -.005 ? 'Au plus haut' : `${pctS(hb)} du plus haut`}</span></span><span class="wp">${prixE(enEUR(m.p, t))}<span class="sub ${cls(m.c)}">${varPct(m.c)}</span></span><button class="ib${alertesDe(t).length ? ' set' : ''}" data-act="alerte" data-v="${esc(t)}" aria-label="Alerte de prix sur ${esc(n)}" title="Alerte de prix">${ic('bell')}</button>`; };
@@ -573,7 +575,7 @@ const AFTER = {
     const box = $('#divc'); if (!box) return; const y = $('[data-act=divy][aria-pressed=true]').dataset.v, d = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date.startsWith(y));
     barChart(box, MOIS.map((m, i) => { const l = d.filter(o => +o.date.slice(5, 7) === i + 1), v = l.reduce((s, o) => s + o.amount, 0); return { x: MC[i], v, title: `${cap(m)} ${y}`, rows: l.length ? [...l.map(o => [A(o.asset).name, eur(o.amount)]), ...(l.length > 1 ? [['Total', eur(v)]] : [])] : [['Aucun dividende', '']] }; }), { all: true, color: 'var(--brand)', cap: v => discret ? '' : N2.format(v), fmt: v => discret ? CACHE + '\u00a0€' : clean(N0.format(v) === '0' && v ? N2.format(v) : nf(0, { maximumFractionDigits: 2 }).format(v)) + '\u00a0€', axis: 54, label: `Dividendes par mois en ${y}` });
   },
-performance: F => dessinPerf(F)
+  performance: F => dessinPerf(F), bilan: F => dessinBilan(F)
 };
 function opList(doux) {
   const F = FA(), q = U.opQ.trim().toLowerCase(), l = sorted().filter(o => F.includes(o.acc) && (!U.opT || o.type === U.opT) && (!U.opY || o.date.startsWith(U.opY)) && (!q || `${o.asset ? A(o.asset).name + ' ' + A(o.asset).ticker : ''} ${TYPES[o.type]} ${o.note || ''}`.toLowerCase().includes(q))).reverse();
@@ -659,10 +661,10 @@ function submitOp() {
 function openAsset(k) {
   const [acc, id] = k.split('|'), b = book(), p = b.list.find(x => x.acc === acc && x.asset === id); if (!p) return; const a = A(id), ops = sorted().filter(o => o.acc === acc && o.asset === id).reverse(), pr = S.prices[id], ta = totals([acc], b);
   open(`${head(esc(a.name), `<p class="muted">${tag(acc)} &nbsp;${esc([a.type, a.ticker, a.type === 'Action' ? a.sector : '', a.type === 'Crypto' ? '' : a.zone].filter(Boolean).join(', '))}</p>`)}<div class="db">
-    <dl class="facts">${p.qty ? `<div><dt>Valeur</dt><dd>${eur(p.value)}</dd></div><div><dt>Gain</dt><dd class="${cls(p.gain)}">${eurS(p.gain)}</dd></div><div><dt>Gain %</dt><dd class="${cls(p.gain)}">${pctS(p.gp)}</dd></div><div><dt>Quantité</dt><dd>${qty(p.qty)}</dd></div><div><dt>PRU</dt><dd>${eur(p.pru)}</dd></div><div><dt>Cours${pr ? ` du ${dShort(pr.t)}` : ''}</dt><dd>${pr ? prixE(p.price) : 'À renseigner'}</dd></div><div><dt>Investi</dt><dd>${eur(p.cost)}</dd></div><div><dt>Poids dans le ${ACC[acc] === 'Cryptos' ? 'compte' : ACC[acc]}</dt><dd>${pct(p.value / ta.value)}</dd></div>` : `<div><dt>Acheté</dt><dd>${eur(p.soldCost)}</dd></div><div><dt>Vendu</dt><dd>${eur(p.sold)}</dd></div>`}${p.sold ? `<div><dt>Résultat des ventes</dt><dd class="${cls(p.real)}">${eurS(p.real)}</dd></div>` : ''}${p.div ? `<div><dt>Dividendes</dt><dd>${eur(p.div)}</dd></div>` : ''}</dl>${cle(id) ? courbeHTML : ''}${a.type === 'Action' ? ratios(cle(id)) : ''}
-    <div class="df gestes"><button class="btn main" data-act="opfor" data-v="achat|${k}">Acheter</button>${p.qty ? `<button class="btn soft" data-act="opfor" data-v="vente|${k}">Vendre</button>` : ''}${a.type === 'Crypto' ? '' : `<button class="btn soft" data-act="opfor" data-v="dividende|${k}">Dividende</button>`}<button class="btn soft" data-act="fiche" data-v="${id}">Modifier la fiche</button>${M[cle(id)] ? `<button class="btn soft" data-act="alerte" data-v="${esc(cle(id))}">Alerte de prix</button>` : ''}</div>
+    <dl class="facts">${p.qty ? `<div><dt>Valeur</dt><dd>${eur(p.value)}</dd></div><div><dt>Gain</dt><dd class="${cls(p.gain)}">${eurS(p.gain)}</dd></div><div><dt>Gain %</dt><dd class="${cls(p.gain)}">${pctS(p.gp)}</dd></div><div><dt>Quantité</dt><dd>${qty(p.qty)}</dd></div><div><dt>PRU</dt><dd>${eur(p.pru)}</dd></div><div><dt>Cours${pr ? ` du ${dShort(pr.t)}` : ''}</dt><dd>${pr ? prixE(p.price) : 'À renseigner'}</dd></div><div><dt>Investi</dt><dd>${eur(p.cost)}</dd></div><div><dt>Poids dans le ${ACC[acc] === 'Cryptos' ? 'compte' : ACC[acc]}</dt><dd>${pct(p.value / ta.value)}</dd></div>` : `<div><dt>Acheté</dt><dd>${eur(p.soldCost)}</dd></div><div><dt>Vendu</dt><dd>${eur(p.sold)}</dd></div>`}${p.sold ? `<div><dt>Résultat des ventes</dt><dd class="${cls(p.real)}">${eurS(p.real)}</dd></div>` : ''}${p.div ? `<div><dt>Dividendes</dt><dd>${eur(p.div)}</dd></div>` : ''}${p.qty ? factRes(cle(id)) : ''}</dl>${cle(id) ? courbeHTML : ''}<section class="ratios" id="face"><p class="note">Comparaison au S&amp;P 500…</p></section>${a.type === 'Action' ? ratios(cle(id)) : ''}
+    <div class="df gestes"><button class="btn main" data-act="opfor" data-v="achat|${k}">Acheter</button>${p.qty ? `<button class="btn soft" data-act="opfor" data-v="vente|${k}">Vendre</button><button class="btn soft" data-act="simu" data-v="${k}">Simuler une vente</button>` : ''}${a.type === 'Crypto' ? '' : `<button class="btn soft" data-act="opfor" data-v="dividende|${k}">Dividende</button>`}<button class="btn soft" data-act="fiche" data-v="${id}">Modifier la fiche</button>${M[cle(id)] ? `<button class="btn soft" data-act="alerte" data-v="${esc(cle(id))}">Alerte de prix</button>` : ''}</div>
     <h3>Historique</h3><table class="histo"><tbody>${ops.map(o => div([td(dOp(o), 'date'), td(`${TYPES[o.type]}${o.qty ? ` <span class="muted">${o.type === 'split' ? '×' : ''}${qty(o.qty)}${o.price != null ? ' à ' + eur(o.price) : ''}</span>` : ''}${o.note ? `<span class="sub">${esc(noteOp(o))}</span>` : ''}`), td(o.type === 'split' || o.type === 'gratuit' ? '' : eurS(cashOf(o)), 'num'), td(`<button class="ib" data-act="edit" data-v="${o.id}" aria-label="Modifier">${ic('pen')}</button>`, 'acts')])).join('')}</tbody></table></div>`, true);
-  if (cle(id)) courbe(cle(id), ops, p.qty ? p.pru : null);
+  if (cle(id)) courbe(cle(id), ops, p.qty ? p.pru : null); faceFiche(p);
 }
 function openFiche(id) { const a = A(id); open(`${head('Modifier la fiche')}<form class="db" data-form="fiche" data-v="${id}">${newAsset(a).replace('class="newa"', 'class="grid"')}<div class="df"><button type="button" class="btn soft" data-act="close">Annuler</button><button class="btn main">Enregistrer</button></div></form>`); }
 function openPrices() {
@@ -766,7 +768,7 @@ function adopt() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (valid(d) && d.savedAt > S.savedAt) { S = corrige(repare(d)); undo = []; } } catch (e) { }
 }
 const MIN = 6e4;
-let last = { crypto: 0, slow: 0, div: 0, fond: 0 };
+let last = { crypto: 0, slow: 0, div: 0, fond: 0, plus: 0 };
 async function refresh(manual) {
   if (busy) return; busy = true; try { return await actualise(manual); } catch (e) { console.error(e); return ['actualisation']; } finally { busy = false; $('#status').classList.remove('busy'); }
 }
@@ -784,7 +786,8 @@ async function actualise(manual) {
       for (const n in IDX_TICK) idx(n, m[IDX_TICK[n]]); const miss = tickers().filter(t => !m[t]); todo.push(() => { S.settings.miss = miss; });
     }).catch(() => fail.push('actions et ETF')) : null,
     feuille() && (manual || Date.now() - last.div > 360 * MIN) ? readSheet(feuille(), 'sheet=Dividendes&range=A1:E1000', lireDiv).then(l => { last.div = Date.now(); todo.push(() => { S.divs = l; }); }).catch(() => { }) : null,
-    feuille() && (manual || Date.now() - last.fond > 360 * MIN) ? readSheet(feuille(), 'sheet=Fondamentaux&range=A1:H400', lireFond).then(l => { last.fond = Date.now(); todo.push(() => { S.fond = l; }); }).catch(() => { }) : null
+    feuille() && (manual || Date.now() - last.fond > 360 * MIN) ? readSheet(feuille(), 'sheet=Fondamentaux&range=A1:H400', lireFond).then(l => { last.fond = Date.now(); todo.push(() => { S.fond = l; }); }).catch(() => { }) : null,
+    ...(feuille() && (manual || Date.now() - last.plus > 360 * MIN) ? (last.plus = Date.now(), [readSheet(feuille(), 'sheet=Composition&range=A1:E40', lireCompo).then(l => todo.push(() => { S.compo = l; })), readSheet(feuille(), 'sheet=Resultats&range=A1:C400', lireRes).then(l => todo.push(() => { S.res = l; }))].map(x => x.catch(() => { last.plus = 0; }))) : [])
   ]);
   adopt(); for (const f of todo) try { f(); } catch (e) { console.error(e); }
   alertesEnEuros(); const nd = autoDiv(); S.settings.tried = now; save(false);
@@ -792,7 +795,7 @@ async function actualise(manual) {
   if (!dlg.open && !typing || was) { rafraichir(); if (was) openPrices(); }
   if (nd.length) toast(`Dividende${nd.length > 1 ? 's' : ''} ajouté${nd.length > 1 ? 's' : ''} : ${nd.map(d => `${A(d.asset).name} ${eur(d.net)}`).join(', ')}. Montant estimé, à vérifier.`);
   else if (manual) toast(fail.length ? `Pas de réponse pour : ${fail.join(', ')}. Les anciens cours sont conservés.` : feuille() ? 'Cours actualisés' : 'Cryptos et euro/dollar actualisés. Actions et ETF : à saisir, ou à automatiser dans Réglages.');
-  cloture(); histoDetenus(); return fail;
+  cloture(); histoDetenus(); longsPuis(); return fail;
 }
 
 /* ---------- fichiers ---------- */
@@ -811,6 +814,7 @@ function theme() { const t = S.settings.theme, d = t === 'dark' || (t !== 'light
 /* ---------- évènements ---------- */
 const ACT = {
   ...ACT_SYNC,
+  simu: openSimu, simup: v => { $('[data-form=simu]', dlg).qty.value = inp(+(SI.qty * v).toFixed(8)); dessineSimu(); }, resultats: openResultats, an: v => { U.an = v; render(); },
   discret: basculeDiscret, cote: openCote, opcote: acheteCote, co: v => { U.co = v; dessineCourbe(); }, wv: v => { U.wv = v; render(); }, opplus: () => { U.opN += 100; opList(); },
   delop: v => { dlg.close(); ACT.del(v); },
   alerte: openAlerte, autoon: autoChoisir, autooff: async () => { await idb('readwrite', x => x.delete('h')); auto.h = null; render(); },
@@ -837,7 +841,7 @@ document.addEventListener('click', e => {
 });
 const FORMS = {
   cle: formSync,
-  op: submitOp,
+  op: submitOp, simu: vendSimu,
   alerte: formAlerte,
   watch: f => { const n = f.n.value.trim(); if (!n) return; const [i, j] = f.dataset.v.split(',').map(Number); commit(() => S.watch[i].groups[j].items.push(n), `${n} ajouté`); $(`form[data-form=watch][data-v="${i},${j}"] input`)?.focus(); },
   sector: f => { const n = f.n.value.trim(); if (n) commit(() => S.watch[+f.dataset.v].groups.push({ sector: n, items: [] }), `Secteur ${n} ajouté`); },

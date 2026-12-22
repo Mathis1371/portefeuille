@@ -56,7 +56,7 @@ function dessineCourbe() {
   if (s.length < 3) { box.innerHTML = '<p class="note attente">Pas encore de courbe pour cette valeur.</p>'; return; }
   const g = s.at(-1)[1] / s[0][1] - 1, nomP = { 3: '3 mois', 6: '6 mois', 12: 'un an' }[mois];
   /* une division d'actions change le prix : les achats d'avant sont ramenés à l'action d'aujourd'hui */
-  const m = ops.filter(o => (o.type === 'achat' || o.type === 'vente') && o.price > 0 && o.p !== 'y' && o.p !== '?').map(o => ({ d: jourN(Date.parse(o.date)), p: o.price / ops.filter(x => x.type === 'split' && x.date > o.date).reduce((k, x) => k * x.qty, 1), o })).filter(x => x.d >= s[0][0]);
+  const m = ops.filter(o => (o.type === 'achat' || o.type === 'vente') && o.price > 0 && o.p !== 'y' && o.p !== '?').map(o => ({ d: jourN(Date.parse(o.date)), p: o.price / facteur([...ops].reverse(), o.date), o })).filter(x => x.d >= s[0][0]);
   const vs = s.map(p => p[1]).concat(m.map(x => x.p)), a = Math.min(...vs), b = Math.max(...vs), avec = pru > a * .8 && pru < b * 1.2;
   box.innerHTML = `<div class="head"><h3>Cours sur ${nomP} <span class="${cls(g)}">${pctS(g)}</span></h3>${seg('co', String(mois), [['3', '3 mois'], ['6', '6 mois'], ['12', '1 an']], 'Période de la courbe')}</div><div class="plot"></div><div class="key"><span class="ka"${m.some(x => x.o.type === 'achat') ? '' : ' hidden'}><b class="rond plein"></b>Achat</span><span${m.some(x => x.o.type === 'vente') ? '' : ' hidden'}><b class="rond"></b>Vente</span><span${avec ? '' : ' hidden'}><b class="tirets"></b>Ton prix moyen</span></div>`;
   const pl = $('.plot', box), W = pl.clientWidth, Hh = pl.clientHeight, L = 58, R = 10, T = 12, B = 24; let lo = Math.min(a, avec ? pru : a), hi = Math.max(b, avec ? pru : b); const e = (hi - lo || hi) * .08; lo = Math.max(0, lo - e); hi += e;
@@ -80,7 +80,7 @@ function dessineCourbe() {
 function openCote(t) {
   const p = held(book()).find(x => cle(x.asset) === t); if (p) return openAsset(`${p.acc}|${p.asset}`);
   const m = M[t]; if (!m) return; const f = ficheDe(t), hb = m.h ? m.p / m.h - 1 : null, s = serieEUR(t), bas = s.length > 2 ? Math.min(...s.map(q => q[1])) : null;
-  open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${cls(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div></dl>${courbeHTML}
+  open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${cls(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div>${factRes(t)}</dl>${courbeHTML}
     ${f.type === 'Action' ? ratios(t) : ''}<div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button></div></div>`, true); courbe(t);
 }
 function acheteCote(t) {

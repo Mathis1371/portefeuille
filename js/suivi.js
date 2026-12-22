@@ -6,7 +6,7 @@ const saveM = () => { try { localStorage.setItem(KEY_M, JSON.stringify(M)); } ca
 const NOMS = {
   'EPA:AI': 'Air Liquide', 'EPA:ML': 'Michelin', 'EPA:MC': 'LVMH', 'EPA:RMS': 'Hermès', 'EPA:SGO': 'Saint-Gobain', 'EPA:OR': "L'Oréal", 'EPA:GTT': 'GTT', 'EPA:ADP': 'Aéroports de Paris', 'EPA:GLE': 'Société Générale', 'EPA:ACA': 'Crédit Agricole', 'EPA:TFI': 'TF1', 'EPA:MMT': 'M6', 'EPA:BB': 'Bic',
   'ETR:MUV2': 'Munich Re', 'ETR:BMW': 'BMW', 'ETR:VOW3': 'Volkswagen', 'BME:ITX': 'Inditex', 'BME:BBVA': 'BBVA', 'NASDAQ:GOOGL': 'Google', 'NASDAQ:GOOG': 'Alphabet (classe C)', 'NASDAQ:MDLZ': 'Mondelez', 'NASDAQ:MSTR': 'Strategy', 'NYSE:TSM': 'TSMC', 'NYSE:XOM': 'ExxonMobil', 'NYSE:IBM': 'IBM', 'NYSE:ABBV': 'AbbVie', 'SWX:NESN': 'Nestlé',
-  'EPA:ESE': 'SP500 BNP', 'EPA:ETZ': 'STOXX Europe 600 BNP'
+  'EPA:CL2': 'Amundi Leveraged MSCI USA x2', 'EPA:ESE': 'SP500 BNP', 'EPA:ETZ': 'STOXX Europe 600 BNP'
 };
 const SURNOMS = { excelixis: 'NASDAQ:EXEL', monolithicps: 'NASDAQ:MPWR', adp: 'NASDAQ:ADP', alphabet: 'NASDAQ:GOOGL', facebook: 'NASDAQ:META', totalenergies: 'EPA:TTE', total: 'EPA:TTE' };
 const nomCote = t => NOMS[t] || (M[t]?.n || t).replace(/\s*\((amsterdam|publ)\)/i, '').replace(/\s+-\s+ADR$/i, '').replace(/ (common stock|ordinary shares|ord shs)$/i, '').replace(/ class [A-C]$/i, '').replace(/,? (inc|corp|corporation|sa|se|nv|n\.v\.|plc|ltd|ag|spa|s\.p\.a\.|sca|co|ab|a\/s|holdings?)\.?(?= |$)/gi, '').trim() || t;
@@ -59,6 +59,7 @@ function suivre7(F, b) {
   const t = today(), lim = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
   for (const d of dividendes(F)) if (!d.op && d.pay > t && d.pay <= lim) add(`Dividende <b>${esc(A(d.asset).name)}</b> le ${dShort(d.pay)}, environ ${eur(d.net)} net.`, '', 'dividendes', 'Voir');
   const ver = S.ops.filter(o => o.auto && F.includes(o.acc)).length; if (ver) add(`${ver} dividende${ver > 1 ? 's' : ''} ajouté${ver > 1 ? 's' : ''} automatiquement, montant à vérifier.`, '', 'dividendes', 'Vérifier');
+  { const r = ligneRes(F); if (r) add(r, 'resultats', '', 'Toutes les dates'); }
   if (F.includes('PEA')) { const e = goalSets(F, b).flatMap(g => g.r.map(([, n, v, o]) => ({ n, g: g.n, v, o, d: v - o }))).filter(x => Math.abs(x.d) >= .05).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (e) add(`<b>${esc(e.n)}</b> (${esc(e.g)}) : ${pct(e.v)} pour un objectif de ${pct(e.o)}.`, '', '', ''); }
   if (lie.cle && lie.etat && lie.etat !== 'reseau') add('<b>La synchronisation est arrêtée.</b> Tes changements restent sur cet appareil.', '', 'reglages', 'Réparer');
   if ((S.settings.unsaved || 0) >= 5 && !auto.h && !lie.cle) add(`${S.settings.unsaved} modifications sans sauvegarde.`, 'backup', '', 'Télécharger');

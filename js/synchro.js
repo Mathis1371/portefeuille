@@ -10,7 +10,7 @@ const lie = { cle: lis(KEY_C), etat: '', quand: null, tm: 0, cours: null };
 const EN_LIGNE = /^https?:$/.test(location.protocol);
 
 /* ce qui se partage. Les cours, le thème et les réglages propres à l'appareil n'en font pas partie. */
-const PARTS = ['ops', 'assets', 'watch', 'alerts', 'targets', 'fict', 'corr'], REGL = ['divauto', 'divfrom', 'divvus', 'sheet'];
+const PARTS = ['ops', 'assets', 'watch', 'alerts', 'targets', 'fict', 'corr'], REGL = ['divauto', 'divfrom', 'divvus', 'sheet', 'peadate'];
 function extrait(s) {
   const e = { v: 1 }; for (const k of PARTS) if (s[k] != null) e[k] = s[k];
   e.snaps = {}; for (const m in s.snaps) if (m < curMonth()) e.snaps[m] = s.snaps[m];
