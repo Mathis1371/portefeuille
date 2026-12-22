@@ -330,3 +330,42 @@ main{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 dialog.side .dh{padding-top:calc(20px + env(safe-area-inset-top))}
 dialog .db{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 @media(hover:none){input,select,textarea{font-size:16px}input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;text-align:left}}
+
+/* toucher : ni zoom, ni cadre bleu, ni surlignage gris */
+html{-webkit-tap-highlight-color:transparent}
+button,summary,label,.nav a,.tabs,svg{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html:not(.clavier) :is(svg,.plot,.herochart,main):focus{outline:none}
+.herochart svg,.plot svg{touch-action:pan-y}
+@media(hover:none){html,body{touch-action:pan-x pan-y}input,select,textarea{font-size:16px!important}}
+
+/* mouvements */
+.tabs button,.seg button,.btn,.ib,.ghost,.nav a{transition:background-color .15s,color .15s,transform .15s}
+.btn:active,.ib:active,.ghost:active,.tabs button:active,.seg button:active{transform:scale(.96)}
+body,.band,.sheet,dialog{transition:background-color .25s}
+@media(prefers-reduced-motion:no-preference){
+  #main.entre>*,#main.entre>div:only-child>*{animation:arrive .38s cubic-bezier(.2,.7,.2,1) backwards}
+  #main.entre>:nth-child(2),#main.entre>div:only-child>:nth-child(2){animation-delay:.05s}
+  #main.entre>:nth-child(3),#main.entre>div:only-child>:nth-child(3){animation-delay:.1s}
+  #main.entre>:nth-child(n+4),#main.entre>div:only-child>:nth-child(n+4){animation-delay:.14s}
+  #hero.entre :is(.title,.sentence){animation:arrive .32s cubic-bezier(.2,.7,.2,1) backwards}
+  #main.entre :is(.track,.axis,.axe,.w) i{animation:etend .7s .12s cubic-bezier(.2,.7,.2,1) backwards;transform-origin:left}
+  #main.entre :is(.axis,.axe) i.neg{transform-origin:right}
+  .plot.attend svg>:is(path,circle){opacity:0}
+  .plot.trace path[fill=none]{animation:dessine .9s cubic-bezier(.4,0,.2,1) backwards}
+  .plot.trace :is(circle,path:not([fill=none]):not(.pousse)){animation:parait .4s .55s backwards}
+  .plot.trace .pousse{animation:pousse .5s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(min(var(--i),14)*22ms)}
+  .monte{animation:vert 1.4s ease-out}.baisse{animation:rouge 1.4s ease-out}
+  dialog{opacity:0;transition:opacity .16s,transform .18s,display .18s allow-discrete,overlay .18s allow-discrete}
+  dialog[open]{opacity:1}
+  dialog:not([open]){pointer-events:none;transform:translateY(8px)}
+  dialog.side:not([open]){transform:translateX(50px)}
+  dialog[open]::backdrop{animation:parait .2s}
+  .rep[open]>:not(summary){animation:arrive .28s ease-out}
+}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}}
+@keyframes etend{from{transform:scaleX(0)}}
+@keyframes dessine{from{stroke-dasharray:1;stroke-dashoffset:1}to{stroke-dasharray:1;stroke-dashoffset:0}}
+@keyframes pousse{from{transform:scaleY(0)}}
+@keyframes parait{from{opacity:0}}
+@keyframes vert{0%{color:var(--up)}40%{color:var(--up)}}
+@keyframes rouge{0%{color:var(--down)}40%{color:var(--down)}}

@@ -350,7 +350,7 @@ function barChart(box, items, o) {
   for (const t of ticks(lo, hi, 4)) s.append(el('line', { x1: L, x2: W, y1: y(t), y2: y(t), stroke: t === 0 ? 'var(--faint)' : 'var(--line)' }), el('text', { x: L - 8, y: y(t) + 4, 'text-anchor': 'end' }, o.fmt(t)));
   const bars = items.map((it, i) => {
     const a = y(0), b = y(it.v), h = Math.abs(a - b); if (h < .5) return null; const r = Math.min(4, h, w / 2), up = it.v > 0, x0 = xs[i] - w / 2, x1 = xs[i] + w / 2, k = up ? r : -r;
-    const p = el('path', { d: `M${x0} ${a}L${x0} ${b + k}Q${x0} ${b} ${x0 + r} ${b}L${x1 - r} ${b}Q${x1} ${b} ${x1} ${b + k}L${x1} ${a}Z`, fill: o.color ? o.color : up ? 'var(--upbar)' : 'var(--downbar)' }); s.append(p);
+    const p = el('path', { d: `M${x0} ${a}L${x0} ${b + k}Q${x0} ${b} ${x0 + r} ${b}L${x1 - r} ${b}Q${x1} ${b} ${x1} ${b + k}L${x1} ${a}Z`, fill: o.color ? o.color : up ? 'var(--upbar)' : 'var(--downbar)', class: 'pousse', style: `transform-origin:0 ${y(0)}px;--i:${i}` }); s.append(p);
     if (o.cap && it.v) s.append(el('text', { x: xs[i], y: b - 6, 'text-anchor': 'middle', style: 'fill:var(--ink)' }, o.cap(it.v)));
     return p;
   });
@@ -388,9 +388,25 @@ function render(doux) {
     $('#main').innerHTML = `<div class="empty"><h2>Cette page n'a pas pu s'afficher</h2><p style="margin-top:8px">Tes données sont intactes. Les autres pages restent accessibles.</p><button class="btn main" data-act="backup">Télécharger une sauvegarde</button><p class="note" style="margin:14px auto 0">Détail : ${esc(e.message)}</p></div>`;
   } finally { passe = null; }
 }
+/* ---------- mouvements : courts, une seule fois, jamais pendant une actualisation ---------- */
+let vus = null, finEntree = 0;
+function entree(page) {
+  const m = $('#main'); vus?.disconnect(); clearTimeout(finEntree); m.classList.remove('entre'); $('#hero').classList.remove('entre'); if (calm() || document.hidden) return;
+  void m.offsetWidth; m.classList.add('entre'); if (page) $('#hero').classList.add('entre'); finEntree = setTimeout(() => { m.classList.remove('entre'); $('#hero').classList.remove('entre'); }, 1100);
+  /* un graphique se dessine quand il arrive à l'écran */
+  if (!('IntersectionObserver' in window)) return;
+  vus = new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting) { const n = e.target; vus.unobserve(n); for (const p of $$('path[fill=none]', n)) p.setAttribute('pathLength', 1); n.classList.remove('attend'); n.classList.add('trace'); setTimeout(() => { n.classList.remove('trace'); for (const p of $$('path[pathLength]', n)) p.removeAttribute('pathLength'); }, 1400); } }, { threshold: .15 });
+  for (const n of $$('.plot', m)) { n.classList.add('attend'); vus.observe(n); }
+}
+/* une valeur qui vient de changer s'éclaire brièvement, en vert ou en rouge */
+const chiffre = n => n.tagName === 'TR' ? $('td.num b', n) : $('span', n), suivis = () => $$('#tabs button,#main tr.go[data-v]'), valeurs = () => new Map(suivis().map(n => [n.dataset.v, parse(chiffre(n)?.textContent)]));
+function eclaire(av) {
+  if (calm() || document.hidden) return; const ap = valeurs();
+  for (const n of suivis()) { const a = av.get(n.dataset.v), b = ap.get(n.dataset.v), c = chiffre(n); if (a == null || b == null || a === b || !c) continue; c.classList.remove('monte', 'baisse'); void c.offsetWidth; c.classList.add(b > a ? 'monte' : 'baisse'); }
+}
 /* actualisation sans bouger la page ni les tableaux qui défilent */
 function rafraichir() {
-  const q = '.sheet,.scroll,.tabx', y = scrollY, x = $$(q, $('#main')).map(n => n.scrollLeft); render(true); scrollTo(0, y);
+  const q = '.sheet,.scroll,.tabx', y = scrollY, x = $$(q, $('#main')).map(n => n.scrollLeft), av = valeurs(); render(true); scrollTo(0, y); eclaire(av);
   $$(q, $('#main')).forEach((n, i) => { if (x[i]) n.scrollLeft = x[i]; });
 }
 function peindre(doux) {
@@ -402,6 +418,7 @@ function peindre(doux) {
   pose($('#tabs'), [['ALL', 'Tout'], ...Object.entries(ACC)].map(([k, n]) => `<button data-act="acc" data-v="${k}" data-k="acc:${k}" aria-pressed="${k === U.acc}"><b>${n}</b><span>${eur(k === 'ALL' ? totals(ALL, b).value : totals([k], b).value)}</span></button>`).join(''), doux);
   if (S.vide) { $('#tabs').hidden = true; $('#hero').innerHTML = '<h1 class="title">Portefeuille</h1>'; pose($('#main'), accueil(), doux); return; }
   hero(v, t, F); if (pose($('#main'), PAGES[v](F, b, t), doux) || v === 'operations') AFTER[v]?.(F, b, t, doux);
+  const ou = v + U.acc; if (!doux && ou !== U.ou) entree(v !== U.ouv); U.ou = ou; U.ouv = v;
   if (foc) $(`[data-k="${CSS.escape(foc)}"]`)?.focus({ preventScroll: true });
 }
 /* le plus ancien cours détenu, cryptos d'un côté, actions et ETF de l'autre */
@@ -827,6 +844,11 @@ const FORMS = {
   sheet: async f => { const m = f.u.value.match(/spreadsheets\/d\/([\w-]{20,})/), er = $('#sheeterr'), say = t => { const e = $('#sheeterr'); e.textContent = t; e.hidden = false; }; if (!m) return say("Ce lien n'est pas celui d'une feuille Google Sheets. Il doit contenir « /spreadsheets/d/ »."); er.hidden = true; const b = $('button.main', f); b.disabled = true; b.textContent = 'Lecture…'; try { const r = await readSheet(m[1]); if (!tickers().some(t => r[t])) { render(); return say('La feuille est lisible, mais aucun de tes codes n\'y figure en colonne A avec un cours en colonne B.'); } S.settings.sheet = m[1]; save(false); await refresh(true); } catch (e) { render(); $('[data-form=sheet]').u.value = f.u.value; say('Feuille illisible. Vérifie que le partage est réglé sur « Tous les utilisateurs disposant du lien ».'); } }
 };
 const ferr = (f, t) => { const e = $('.err', f); e.textContent = t; e.hidden = false; };
+/* le contour de sélection ne sert qu'au clavier */
+addEventListener('keydown', e => { if (/^(Tab|Arrow)/.test(e.key)) document.documentElement.classList.add('clavier'); }, true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('clavier'), true);
+/* iPhone : pas de zoom à deux doigts */
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, e => e.preventDefault(), { passive: false });
 document.addEventListener('submit', e => { const f = e.target.dataset.form; if (!f) return; e.preventDefault(); FORMS[f](e.target); });
 dlg.addEventListener('input', e => { const n = e.target; if (!n.closest('[data-form=op]')) return; if (n.name in D.s) D.s[n.name] = n.value; else if (n.name.startsWith('n_') && n.tagName === 'INPUT') D.n[n.name.slice(2)] = n.value; else if (n.name === 'date') { D.date = n.value; prixAuto(); const x = $('[name=price]', dlg); if (x) x.value = D.s.price; } else return; $('#operr', dlg).hidden = true; recap(); });
 dlg.addEventListener('change', e => {
