@@ -3,7 +3,7 @@
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('service.js').catch(() => { });
 
 /* une nouvelle version du site a été publiée : la page ouverte la prend au retour, jamais pendant une saisie */
-const VERSION = '2fe08519290b';
+const VERSION = 'c2d9e7a48eb3';
 let vuLe = Date.now();
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || Date.now() - vuLe < 6e5) return; vuLe = Date.now();

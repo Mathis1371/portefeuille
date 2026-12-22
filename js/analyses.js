@@ -179,15 +179,16 @@ const lisSimu = () => { const f = $('[data-form=simu]', dlg), q = parse(f.qty.va
 function dessineSimu() {
   const { f, q, px, fe, ok } = lisSimu(), box = $('#sim', dlg), note = $('.regle', dlg), row = (a, b, c = '', x = '') => `<div class="${x}"><span class="muted">${a}</span><b class="${c}">${b}</b></div>`; $('.btn.main', f).disabled = !ok;
   if (!ok) { box.innerHTML = `<p class="err">${q > SI.qty ? `Tu n'en as que ${qty(SI.qty)}.` : 'Indique une quantité et un prix supérieurs à 0.'}</p>`; note.textContent = ''; return; }
-  const r = simule(SI.acc, SI.asset, q, px, fe), y = today().slice(0, 4), d = x => x.split('-').reverse().join('/'), L1 = [row('Tu reçois', eur(r.net)), row(r.g < 0 ? 'Perte' : 'Gain', `${eurS(r.g)} (${pctS(r.g / (r.net - r.g))})`, cls(r.g))]; let n = '';
+  const r = simule(SI.acc, SI.asset, q, px, fe), y = today().slice(0, 4), d = x => x.split('-').reverse().join('/'), L1 = [row('Tu reçois', eur(r.net)), row(r.g < 0 ? 'Perte' : 'Gain', `${eurS(r.g)} (${pctS(r.g / (r.net - r.g))})`, cls(r.g))], cout = r.net - r.g, apres = i => row(r.g - i < 0 ? 'Perte après impôt' : 'Gain réel après impôt', `${eurS(r.g - i)} (${pctS((r.g - i) / cout)})`, cls(r.g - i)); let n = '';
   if (SI.acc === 'PEA') {
-    L1.push(row('Impôt, si l\'argent reste dans le PEA', eur(0)), row('Il te reste', eur(r.net), '', 'gros'));
+    L1.push(row('Impôt, si l\'argent reste dans le PEA', eur(0)), row('Il te reste', eur(r.net), '', 'gros'), apres(0));
     n = r.plein ? `Ton PEA a plus de 5 ans. Si tu retires cet argent, tu ne paies que les prélèvements sociaux de 18,6 % sur la part de gain : environ ${eur(r.retrait)}.` : `Vendre dans un PEA ne coûte aucun impôt. Un retrait avant le ${d(r.cinq)}, ses 5 ans, fermerait en principe le plan : environ ${eur(r.retrait)} d'impôt sur ses ${eur(r.gainPlan)} de gain (31,4 %). Après cette date, seulement 18,6 %.`;
+    if (r.g > 0) n += ` Une fois l'argent sorti du PEA, le gain réel de cette vente serait d'environ ${pctS(r.g * (1 - (r.plein ? PS : PFU)) / cout)}.`;
   } else if (SI.acc === 'CTO') {
-    L1.push(row(r.impot < -.005 ? 'Impôt en moins sur tes autres ventes' : 'Impôt estimé', eur(Math.abs(r.impot)), r.impot > .005 ? 'down' : ''), row('Il te reste', eur(r.net - r.impot), '', 'gros'));
+    L1.push(row(r.impot < -.005 ? 'Impôt en moins sur tes autres ventes' : 'Impôt estimé', eur(Math.abs(r.impot)), r.impot > .005 ? 'down' : ''), row('Il te reste', eur(r.net - r.impot), '', 'gros'), apres(r.impot));
     n = `Impôt de 31,4 % sur les gains de l'année, à payer après ta déclaration. ${Math.abs(r.deja) >= .005 || r.rep >= .005 ? `Le calcul tient compte de tes ventes de ${y} (${eurS(r.deja)})${r.rep >= .005 ? ` et de ${eur(r.rep)} de pertes des années passées` : ''}.` : ''}${r.g < 0 ? ' Une perte réduit l\'impôt sur tes autres gains, cette année ou pendant les dix suivantes.' : ''}`;
   } else {
-    L1.push(row('Impôt estimé', eur(Math.max(0, r.impot)), r.impot > .005 ? 'down' : ''), row('Il te reste', eur(r.net - Math.max(0, r.impot)), '', 'gros'));
+    L1.push(row('Impôt estimé', eur(Math.max(0, r.impot)), r.impot > .005 ? 'down' : ''), row('Il te reste', eur(r.net - Math.max(0, r.impot)), '', 'gros'), apres(Math.max(0, r.impot)));
     n = r.exo ? `Aucun impôt tant que tes ventes de cryptos de l'année ne dépassent pas ${SEUIL} €. Avec celle-ci : ${eur(r.an)}.` : `Tes ventes de l'année dépassent ${SEUIL} € : l'impôt est de 31,4 % sur le gain imposable, calculé sur l'ensemble de tes cryptos (${eurS(r.pv)} pour cette vente).`;
     n += ' Échanger une crypto contre une autre ne compte pas comme une vente.';
   }
