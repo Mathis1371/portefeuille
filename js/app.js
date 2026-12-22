@@ -635,6 +635,7 @@ function recap() {
   if (r.o && r.o.asset !== '+') {
     const b0 = book(), b1 = book(order(r.ops)), o = r.o, p = b1.list.find(x => x.acc === o.acc && x.asset === o.asset), p0 = b0.list.find(x => x.acc === o.acc && x.asset === o.asset);
     if (o.type === 'achat' || o.type === 'vente') row(o.type === 'achat' ? 'Coût total' : 'Montant reçu', eur(Math.abs(cashOf(o))));
+    if ((o.type === 'achat' || o.type === 'vente') && o.fees > 0 && o.qty * o.price > 0) row('Poids des frais', pct2(o.fees / (o.qty * o.price)));
     if (o.type === 'achat') row('PRU après cet achat', eur(p.pru));
     if (o.type === 'gratuit' || o.type === 'split') { row('Quantité après', qty(p.qty)); row('PRU après', eur(p.pru)); }
     if (o.type === 'vente' && !r.e) { const g = p.real - (p0?.real || 0); if (!D.id) row('Résultat de la vente', `${eurS(g)}`, cls(g)); }

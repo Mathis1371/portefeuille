@@ -460,4 +460,8 @@ a.btn{text-decoration:none}
 .parts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.parts .btn{min-height:34px;padding:4px 12px;font-weight:500}
 #sim .gros{border-top:1px solid var(--line);padding-top:8px;margin-top:4px;font-size:19px}
 .ouv{margin-top:16px}.regle{margin-top:14px}
-@media(max-width:720px){.face th,.face td{padding-inline:7px}.face td:first-child,.face th:first-child{padding-left:12px}.face .lk{white-space:normal}.expo li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 56px}}
+.frais h3{margin:22px 0 8px}
+.tarifs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px 40px}.tarifs p{margin-top:4px;max-width:60ch}
+.seuils{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:10px}.seuils dt{font-size:14px;color:var(--muted)}.seuils dd{font-weight:650}
+.chers td:first-child{padding-left:0}.chers td:last-child{padding-right:0}
+@media(max-width:720px){.face th,.face td{padding-inline:7px}.sheet .face td:first-child,.sheet .face th:first-child{padding-left:12px}.face .sub.mob{white-space:nowrap}.face .lk{white-space:normal}.expo li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 56px}}
