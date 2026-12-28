@@ -10,7 +10,7 @@ const lie = { cle: lis(KEY_C), etat: '', quand: null, tm: 0, cours: null };
 const EN_LIGNE = /^https?:$/.test(location.protocol);
 
 /* ce qui se partage. Les cours, le thème et les réglages propres à l'appareil n'en font pas partie. */
-const PARTS = ['ops', 'assets', 'watch', 'alerts', 'targets', 'fict', 'corr'], REGL = ['divauto', 'divfrom', 'divvus', 'sheet', 'peadate'];
+const PARTS = ['ops', 'assets', 'watch', 'alerts', 'targets', 'fict', 'corr', 'recherches'], REGL = ['divauto', 'divfrom', 'divvus', 'sheet', 'peadate'];
 function extrait(s) {
   const e = { v: 1 }; for (const k of PARTS) if (s[k] != null) e[k] = s[k];
   e.snaps = {}; for (const m in s.snaps) if (m < curMonth()) e.snaps[m] = s.snaps[m];
@@ -84,7 +84,8 @@ async function echange() {
   for (let i = 0; i < 6; i++) {
     const r = await lireDepot(); adopt(); const b = commune(), l = extrait(S); let neuf = false;
     if (!r && S.vide) throw new Souci('vide'); if (r && !b && !S.vide) throw new Souci('choix');
-    if (r) { neuf = applique(S.vide ? extrait(r.d) : fusion(b, l, extrait(r.d)), r.d); if (neuf) save(false, true); }
+    const x = r && extrait(r.d); if (x && !x.recherches && l.recherches) x.recherches = b?.recherches || l.recherches;
+    if (r) { neuf = applique(S.vide ? x : fusion(b, l, x), r.d); if (neuf) save(false, true); }
     const e = extrait(S); if (neuf) montre();
     if (r && pareil(e, extrait(r.d))) { poseCommune(e); return; }
     if (await ecrireDepot(e, r?.sha)) { poseCommune(e); return; }

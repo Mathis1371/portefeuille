@@ -858,7 +858,7 @@ document.addEventListener('click', e => {
   const n = e.target.closest('[data-act]'); if (!n) return; hideTip(); if (n.dataset.act === 'close' && n.tagName === 'A') { dlg.close(); return; } ACT[n.dataset.act]?.(n.dataset.v);
 });
 const FORMS = {
-  cle: formSync, lister: formLister,
+  cle: formSync, lister: formLister, scgarde: formGarde,
   op: submitOp, simu: vendSimu,
   alerte: formAlerte,
   watch: f => {
