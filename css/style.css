@@ -320,7 +320,7 @@ dialog,.nav,.sheet,.scroll{overscroll-behavior:contain}
 .lien{max-width:640px}.lien h2{margin-bottom:8px}.lien .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.lien .row input{flex:1 1 260px}
 .vide .tools,.vide .nav,.vide .brand{display:none}.vide #hero{padding-block:14px 28px}
 .toast{width:max-content}
-@media(max-width:380px){.band .ghost{padding:6px}.tools{gap:0}.top{column-gap:10px}.tools .btn{padding-inline:11px}}
+@media(max-width:392px){.band .ghost{padding:6px}.tools{gap:0}.top{column-gap:10px}.tools .btn{padding-inline:11px}}
 .aide{margin-top:16px}.aide summary{cursor:pointer;color:var(--brand);font-weight:600}
 .band{padding-top:env(safe-area-inset-top)}
 .wrap{padding-inline:max(var(--gut),env(safe-area-inset-left)) max(var(--gut),env(safe-area-inset-right))}
@@ -562,3 +562,24 @@ html:not(.clavier) .dh .ib:focus-visible{outline:none}
 @media(max-width:1020px){.cols.cmp{grid-template-columns:minmax(0,1fr)}}
 .note.fin{margin-top:18px}.cmpt+.note{margin-top:16px}.evolue h3{margin:0;font-size:15px}.evolue .duo{margin:8px 0 18px}.evolue .duo:last-child{margin-bottom:0}
 @media(max-width:720px){.duo{grid-template-columns:minmax(0,1fr);gap:18px}.plot.barres{height:140px}.choix{gap:10px}.choix .f{flex:1 1 100%}.vs{display:none}.cmpt :is(th,td).num{width:31%}.cmpt :is(th,td){padding-inline:5px}.filters>a.btn{flex:1 1 100%;text-align:center;justify-content:center}}
+
+/* v26 : raccourcis de la page Performance, un seul champ d'ajout par liste, nouveautés */
+.sauts{position:sticky;top:0;z-index:12;margin:16px 0 0;padding:calc(8px + env(safe-area-inset-top)) 0 8px;background:var(--page)}
+.sauts>div{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.sauts>div::-webkit-scrollbar{display:none}
+.sauts button{flex:none;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:var(--sheet);color:var(--muted);font:inherit;font-size:14px;cursor:pointer}
+.sauts button:hover{color:var(--ink);border-color:var(--faint)}
+#main .sauts+.block{margin-top:8px}
+[id^="p-"]{scroll-margin-top:calc(62px + env(safe-area-inset-top))}
+.ajout{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.ajout input{flex:1 1 200px;max-width:280px;min-width:0;height:40px}.ajout select{flex:0 1 200px;min-width:0;height:40px}.ajout [hidden]{display:none}
+.nv{color:var(--brand);font-weight:600}.wn .nv{font-size:13px;white-space:nowrap}.wn .lk{margin-right:8px}
+.board .wn .sub>span{display:block}
+.gestes{margin:0 0 24px}.gestes.bas{margin:26px 0}
+.app .barre{width:20%}
+@media(max-width:1130px){.app .barre{width:26%}}
+@media(max-width:720px){
+  .sauts{margin:12px calc(-1*var(--gut)) 0}.sauts>div{padding-inline:var(--gut)}
+  .ajout input[name=n]{flex:1 1 100%;max-width:none}.ajout input[name=s]{flex:1 1 100%;max-width:none;order:3}.ajout select{flex:1 1 0}
+  .gestes .btn{flex:1 1 auto;padding-inline:10px}.gestes.bas .btn{flex:0 1 auto}
+}
+@media(min-width:381px) and (max-width:720px){.board .wn .sub{white-space:normal}.board .wn .sub>span{display:inline-block}.board .wn .sub>span+span::before{content:"· ";white-space:pre}}
+@media(max-width:380px){#main .sheet:not(.fixe) :is(th,td):not(:first-child,:last-child){padding-inline:4px}#main .sheet:not(.fixe) :is(th,td):last-child{padding-left:4px}#main .app :is(th,td):not(:first-child){padding-left:2px}#main .app .sub.mob{font-size:12px}}

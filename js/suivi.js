@@ -33,7 +33,7 @@ function jour(F, b) {
   let g = 0, v = 0, n = 0; for (const p of held(b)) { const m = M[cle(p.asset)]; if (!F.includes(p.acc) || !dujour(m) || m.c == null) continue; g += p.value - p.value / (1 + m.c / 100); v += p.value; n++; }
   return n ? { g, v, n } : null;
 }
-const tdJour = p => { const m = M[cle(p.asset)]; return td(m?.c == null ? '<span class="muted">·</span>' : `<span title="${A(p.asset).type === 'Crypto' ? 'Sur 24 heures' : 'Séance du ' + dShort(m.t)}" class="${dujour(m) ? cls(m.c) : 'muted'}">${varPct(m.c)}</span>`, 'num opt'); };
+const tdJour = p => { const m = M[cle(p.asset)]; return td(m?.c == null ? '<span class="muted">·</span>' : `<span title="${A(p.asset).type === 'Crypto' ? 'Sur 24 heures' : 'Séance du ' + dShort(m.t)}" class="${dujour(m) ? clsV(m.c) : 'muted'}">${varPct(m.c)}</span>`, 'num opt'); };
 
 /* ---------- alertes de prix ---------- */
 const atteinte = a => { const p = a.e ? coursEUR(a.t) : M[a.t]?.p; return p != null && (a.d === 'bas' ? p <= a.p : p >= a.p); };
@@ -60,6 +60,7 @@ function suivre7(F, b) {
   for (const d of dividendes(F)) if (!d.op && d.pay > t && d.pay <= lim) add(`Dividende <b>${esc(A(d.asset).name)}</b> le ${dShort(d.pay)}, environ ${eur(d.net)} net.`, '', 'dividendes', 'Voir');
   const ver = S.ops.filter(o => o.auto && F.includes(o.acc)).length; if (ver) add(`${ver} dividende${ver > 1 ? 's' : ''} ajouté${ver > 1 ? 's' : ''} automatiquement, montant à vérifier.`, '', 'dividendes', 'Vérifier');
   { const r = ligneRes(F); if (r) add(r, 'resultats', '', 'Voir'); }
+  for (const x of nouvelles(F, b)) add(x.h, x.act, x.v, 'Voir');
   if (F.includes('PEA')) { const e = goalSets(F, b).flatMap(g => g.r.map(([, n, v, o]) => ({ n, g: g.n, v, o, d: v - o }))).filter(x => Math.abs(x.d) >= .05).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0]; if (e) add(`<b>${esc(e.n)}</b> (${esc(e.g)}) : ${pct(e.v)} pour un objectif de ${pct(e.o)}.`, 'goals', '', 'Modifier'); }
   if (lie.cle && lie.etat && lie.etat !== 'reseau') add('<b>La synchronisation est arrêtée.</b> Tes changements restent sur cet appareil.', '', 'reglages', 'Réparer');
   if ((S.settings.unsaved || 0) >= 5 && !auto.h && !lie.cle) add(`${S.settings.unsaved} modifications sans sauvegarde.`, 'backup', '', 'Télécharger');
@@ -73,7 +74,7 @@ function bilan(F) {
     for (const y of ys) { const c = book(ops.filter(o => o.date.slice(0, 4) <= y)).acc[a], v = ops.filter(o => o.type === 'vente' && o.date.startsWith(y)).reduce((s, o) => s + cashOf(o), 0), r = { a, y, v, real: c.real - z.real, div: c.div - z.div, int: c.int - z.int }; z = c; if (r.v || r.div || r.int) R.push(r); }
   }
   if (!R.length) return ''; R.sort((p, q) => p.y < q.y ? 1 : p.y > q.y ? -1 : 0);
-  return `<section class="block full"><div class="head"><h2>Ventes et revenus par année</h2></div><p class="note">CTO et cryptos, pour préparer ta déclaration. À comparer aux documents fiscaux de ton courtier, qui font foi. Pour les cryptos, la plus-value imposable se calcule autrement.</p><div class="sheet"><table><thead><tr>${th('Année')}${th('Compte', 'opt')}${th(longCourt('Montant des ventes', 'Ventes'), 'num')}${th('Gain des ventes', 'num opt')}${th(longCourt('Dividendes reçus', 'Dividendes'), 'num')}${th('Intérêts', 'num opt')}</tr></thead><tbody>${R.map(r => div([td(`<b>${r.y}</b><span class="sub mob">${ACC[r.a]}</span>`), td(tag(r.a), 'opt'), td(`${eur(r.v)}<span class="sub mob ${cls(r.real)}">${eurS(r.real)}</span>`, 'num'), td(eurS(r.real), 'num opt ' + cls(r.real)), td(`${eur(r.div)}${r.int ? `<span class="sub mob">intérêts : ${eur(r.int)}</span>` : ''}`, 'num'), td(eur(r.int), 'num opt')])).join('')}</tbody></table></div></section>`;
+  return repli('ventes', 'Ventes et revenus par année', `<p class="note">CTO et cryptos, pour préparer ta déclaration. À comparer aux documents fiscaux de ton courtier, qui font foi. Pour les cryptos, la plus-value imposable se calcule autrement.</p><div class="sheet"><table><thead><tr>${th('Année')}${th('Compte', 'opt')}${th(longCourt('Montant des ventes', 'Ventes'), 'num')}${th('Gain des ventes', 'num opt')}${th(longCourt('Dividendes reçus', 'Dividendes'), 'num')}${th('Intérêts', 'num opt')}</tr></thead><tbody>${R.map(r => div([td(`<b>${r.y}</b><span class="sub mob">${ACC[r.a]}</span>`), td(tag(r.a), 'opt'), td(`${eur(r.v)}<span class="sub mob ${cls(r.real)}">${eurS(r.real)}</span>`, 'num'), td(eurS(r.real), 'num opt ' + cls(r.real)), td(`${eur(r.div)}${r.int ? `<span class="sub mob">intérêts : ${eur(r.int)}</span>` : ''}`, 'num'), td(eur(r.int), 'num opt')])).join('')}</tbody></table></div>`, !petit());
 }
 
 /* ---------- fiche d'un nouvel actif remplie à partir de son nom ---------- */

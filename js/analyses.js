@@ -1,7 +1,8 @@
 'use strict';
 /* ---------- cours sur plusieurs années ----------
    Onglet Annees : dernier cours de chaque année. Onglet Reference : cours quotidiens de l'ETF BNP S&P 500, en euros,
-   dividendes réinvestis. Relus une fois par jour et gardés sur l'appareil. */
+   dividendes réinvestis. Onglet Rendement : pour chaque indice, niveau avec dividendes divisé par niveau sans dividendes,
+   chaque semaine. Relus une fois par jour et gardés sur l'appareil. */
 const KEY_L = 'portefeuille.longs', REF = 'EPA:ESE';
 let L = {}, essaiL = 0, enL = null; try { L = JSON.parse(localStorage.getItem(KEY_L)) || {}; } catch (e) { }
 function lireAn(rows) {
@@ -10,13 +11,19 @@ function lireAn(rows) {
   return o;
 }
 function chargeLong() {
-  if (enL) return enL; if (!feuille() || L.j === today() || Date.now() - essaiL < 6e5) return Promise.resolve(false); essaiL = Date.now();
-  return enL = Promise.all([readSheet(feuille(), 'sheet=Annees&range=A1:M601', lireAn).catch(() => null), readSheet(feuille(), 'sheet=Reference&range=A1:B2', lireHisto).catch(() => null)]).then(([a, r]) => {
-    const s = r?.[REF]; enL = null; if (!a && !s) return false; if (a) L.an = a; if (s?.length > 1) L.ref = s; if (a && s) L.j = today();
+  if (enL) return enL; if (!feuille() || L.j === today() && L.div || Date.now() - essaiL < 6e5) return Promise.resolve(false); essaiL = Date.now();
+  return enL = Promise.all([readSheet(feuille(), 'sheet=Annees&range=A1:M601', lireAn).catch(() => null), readSheet(feuille(), 'sheet=Reference&range=A1:B2', lireHisto).catch(() => null), readSheet(feuille(), 'sheet=Rendement&range=A1:B6', lireHisto).catch(() => null)]).then(([a, r, d]) => {
+    const s = r?.[REF]; enL = null; const dv = d && Object.values(d).some(x => x.length > 1); if (!a && !s && !dv) return false; if (a) L.an = a; if (dv) L.div = d; if (s?.length > 1) L.ref = s; if (a && s) L.j = today();
     try { localStorage.setItem(KEY_L, JSON.stringify(L)); } catch (e) { } return true;
   });
 }
-async function longsPuis() { if (S.vide) return; if (await chargeLong() && ['bilan', 'performance'].includes(view()) && !dlg.open) rafraichir(); }
+async function longsPuis() { if (S.vide) return; if (await chargeLong() && ['apercu', 'bilan', 'performance'].includes(view()) && !dlg.open) rafraichir(); }
+/* part des dividendes d'un indice entre deux fins de mois. Le mois de départ, septembre 2024, porte le relevé du 28/10/2024. */
+const finN = m => m === '2024-09' ? jourN(Date.UTC(2024, 9, 28)) : jourN(Date.UTC(+m.slice(0, 4), +m.slice(5), 0));
+function partDiv(n, from, to) {
+  const l = L.div?.[IDX_TICK[n]]; if (!(l?.length > 1)) return 1; const v = m => { const k = finN(m); let r = l[0]; for (const x of l) if (x[0] <= k) r = x; return r[1]; }; return v(to) / v(from);
+}
+const divIdx = () => ['sp500', 'world', 'ndx', 'cac40'].every(n => L.div?.[IDX_TICK[n]]?.length > 1);
 /* les cours passés sont donnés à l'action d'aujourd'hui : une action d'alors en vaut plus après une division ou une action offerte */
 function facteur(ops, date) {
   let q = 0, k = 1; for (const o of ops) {
@@ -56,7 +63,7 @@ function pageBilan(F) {
   const g = L.an ? gainsAn(F, y) : null, som = g?.reduce((s, x) => s + x.g, 0), reste = g ? r.perf - som : 0, net = g?.filter(x => !x.flou), best = net?.[0], pire = net?.at(-1), mn = g ? Math.max(0, ...g.map(x => -x.g)) : 0, mx = g ? Math.max(0, ...g.map(x => x.g)) : 0, span = mn + mx || 1;
   const cpt = F.length > 1 ? F.map(a => ({ a, r: years([a]).find(q => q.y === y) })).filter(x => x.r) : [];
   return `<div class="filters">${seg('an', y, l.map(q => [q.y, q.y]), 'Année')}<span class="sp"></span><a class="btn soft" href="#performance">Voir toute la performance</a></div>
-  <section class="block"><p class="lead">${quand}, ${F.length > 1 ? 'ton portefeuille' : nomF(F).replace('Ton', 'ton')} ${r.perf < 0 ? 'a perdu' : 'a gagné'} <b class="${cls(r.perf)}">${eur(Math.abs(r.perf))}</b>, soit <b class="${cls(r.pp)}">${pctS(r.pp)}</b>.${vs ? ` ${Math.abs(d) < .0005 ? `C'est autant que ${nr}` : `C'est <b class="${cls(d)}">${pts(d)} de ${d > 0 ? 'plus' : 'moins'}</b> que ${nr}`} (${pctS(vs.i)}${vs.m !== r.last ? ` à fin ${mLong(vs.m)}` : ''}).` : ''}</p>
+  <section class="block"><p class="lead">${quand}, ${F.length > 1 ? 'ton portefeuille' : nomF(F).replace('Ton', 'ton')} ${r.perf < 0 ? 'a perdu' : 'a gagné'} <b class="${cls(r.perf)}">${eur(Math.abs(r.perf))}</b>, soit <b class="${cls(r.pp)}">${pctS(r.pp)}</b>.${vs ? ` ${Math.abs(d) < .0005 ? `C'est autant que ${nr}` : `C'est <b class="${cls(d)}">${pts(d)} de ${d > 0 ? 'plus' : 'moins'}</b> que ${nr}`} (${pctS(vs.i)}${ref === 'sp500' && divIdx() ? ', dividendes compris' : ''}${vs.m !== r.last ? ` à fin ${mLong(vs.m)}` : ''}).` : ''}</p>
     ${best?.g > 0 ? `<p class="phrase">Ce qui a le plus rapporté : <button class="lk" data-act="asset" data-v="${best.k}">${esc(best.n)}</button>, <b class="up">${eurS(best.g)}</b> (${pctS(best.r)}).${pire !== best && pire.g < 0 ? ` Ce qui a le plus coûté : <button class="lk" data-act="asset" data-v="${pire.k}">${esc(pire.n)}</button>, <b class="down">${eurS(pire.g)}</b> (${pctS(pire.r)}).` : pire !== best && g.every(x => x.g >= 0) ? ' Aucun placement en perte.' : ''}</p>` : ''}</section>
   <dl class="stats huit full">
     ${tuile(enCours ? "Valeur aujourd'hui" : `Valeur au 31 décembre`, eur(r.end), `${eur(r.start)} au départ`)}
@@ -92,12 +99,6 @@ function facePos(p) {
     if (o.type === 'achat') { u -= cashOf(o) / x; q += o.qty; mis -= cashOf(o); } else { const f = q ? Math.min(1, o.qty / q) : 1; rendu += u * f * x; u *= 1 - f; q -= o.qty; }
   }
   return mis > 0 ? { p, mis, moi: p.gain + p.real + p.div, sp: rendu + u * now - mis } : null;
-}
-function faceSP(F, b) {
-  if (!L.ref) return ''; const l = b.list.filter(p => F.includes(p.acc)).map(facePos).filter(Boolean).map(x => ({ ...x, d: x.moi - x.sp })).sort((x, y) => y.d - x.d); if (!l.length) return '';
-  const m = l.reduce((s, x) => s + x.moi, 0), i = l.reduce((s, x) => s + x.sp, 0), n = l.filter(x => x.d > 0).length;
-  return `<section class="block full neuf"><div class="head"><h2>Chaque placement face au S&amp;P 500</h2></div><p class="lead"><b>${n} sur ${l.length}</b> ${n > 1 ? 'font' : 'fait'} mieux que le S&amp;P 500. Au total, tes choix t'ont ${m >= i ? 'rapporté' : 'coûté'} <b class="${cls(m - i)}">${eur(Math.abs(m - i))}</b> ${m >= i ? 'de plus' : 'par rapport à lui'}.</p><p class="note">Le même argent, investi et retiré aux mêmes dates, dans l'ETF S&amp;P 500 de BNP. Tes dividendes et tes frais sont comptés.</p>
-  <div class="sheet"><table class="face"><thead><tr>${th('Placement')}${th('Investi', 'num opt')}${th('Ton gain', 'num')}${th('S&amp;P 500', 'num opt')}${th('Écart', 'num')}</tr></thead><tbody>${l.map(x => `<tr class="go" data-act="asset" data-v="${x.p.acc}|${x.p.asset}">${td(`<button class="lk" data-act="asset" data-v="${x.p.acc}|${x.p.asset}">${esc(A(x.p.asset).name)}</button><span class="sub">${ACC[x.p.acc]}${x.p.qty ? '' : ', vendu'}</span>`)}${td(eur(x.mis), 'num opt')}${td(`${eurS(x.moi)}<span class="sub mob">S&amp;P : ${eurS(x.sp)}</span>`, 'num')}${td(eurS(x.sp), 'num opt')}${td(`<b>${eurS(x.d)}</b>`, 'num ' + cls(x.d))}</tr>`).join('')}<tr class="tot">${td('Total')}${td(eur(l.reduce((s, x) => s + x.mis, 0)), 'num opt')}${td(`${eurS(m)}<span class="sub mob">S&amp;P : ${eurS(i)}</span>`, 'num')}${td(eurS(i), 'num opt')}${td(eurS(m - i), 'num ' + cls(m - i))}</tr></tbody></table></div>${F.includes('PEA') && b.list.some(p => cle(p.asset) === REF) ? '<p class="note" style="margin-top:10px">Ton ETF S&amp;P 500 n\'y est pas : c\'est la référence. Un achat sans date précise ne peut pas être comparé.</p>' : ''}</section>`;
 }
 /* dans une fiche : achat par achat */
 async function faceFiche(p) {
@@ -221,9 +222,9 @@ function blocFrais(F, t) {
   const som = (a, y) => l.filter(x => x.acc === a && (!y || x.date.startsWith(y))).reduce((s, x) => s + x.f, 0) + autres.filter(o => o.acc === a && (!y || o.date.startsWith(y))).reduce((s, o) => s + o.amount, 0), lignes = F.map(a => ({ a, v: l.filter(x => x.acc === a).reduce((s, x) => s + x.v, 0), n: l.filter(x => x.acc === a).length })).filter(x => x.n);
   const conseils = F.map(a => { const q = tarif(a); if (!q) return ''; return q.fixe ? `<li>${tag(a)}<p>Chaque achat te coûte environ <b>${prixE(q.f)}</b>, quel que soit le montant. Plus l'achat est petit, plus ça pèse.</p><dl class="seuils">${[.02, .01, .005].map(r => `<div><dt>Frais sous ${clean(nf(0, { maximumFractionDigits: 1 }).format(r * 100))}\u00a0%</dt><dd>à partir de ${clean(N0.format(rond(q.f / r)))}\u00a0€</dd></div>`).join('')}</dl></li>` : `<li>${tag(a)}<p>Tes frais suivent le montant : environ <b>${pct2(q.r)}</b> par achat, de ${pct2(q.lo)} à ${pct2(q.hi)}. Grouper tes achats n'y change presque rien.</p></li>`; }).filter(Boolean).join('');
   const vides = F.filter(a => { const x = l.filter(q => q.acc === a); return x.length && x.filter(q => q.f > .0005).length < x.length / 2; });
-  return `<section class="block full neuf frais"><div class="head"><h2>Tes frais</h2></div><p class="lead">Tu as payé <b>${eur(tot)}</b> de frais sur ${l.length} ordre${l.length > 1 ? 's' : ''}, soit <b>${pct2(tot / vol)}</b> des sommes achetées et vendues.${t.gain > 0 ? ` Sans eux, ta plus-value serait de ${eur(t.gain + tot)} au lieu de ${eur(t.gain)}.` : ''}</p>
+  return repli('frais', 'Tes frais', `<p class="lead">Tu as payé <b>${eur(tot)}</b> de frais sur ${l.length} ordre${l.length > 1 ? 's' : ''}, soit <b>${pct2(tot / vol)}</b> des sommes achetées et vendues.${t.gain > 0 ? ` Sans eux, ta plus-value serait de ${eur(t.gain + tot)} au lieu de ${eur(t.gain)}.` : ''}</p>
   <div class="tabx"><table class="face"><thead><tr>${th('Compte')}${ys.map(y => th(y, 'num opt')).join('')}${th('Total', 'num')}${th('Par ordre', 'num')}${th('Poids', 'num')}</tr></thead><tbody>${lignes.map(x => div([td(`${tag(x.a)}<span class="sub">${x.n} ordre${x.n > 1 ? 's' : ''}</span>`), ...ys.map(y => td(eur(som(x.a, y)), 'num opt')), td(`<b>${eur(som(x.a))}</b>`, 'num'), td(eur(som(x.a) / x.n), 'num'), td(pct2(som(x.a) / x.v), 'num')])).join('')}${lignes.length > 1 ? `<tr class="tot">${td('Total')}${ys.map(y => td(eur(lignes.reduce((s, x) => s + som(x.a, y), 0)), 'num opt')).join('')}${td(eur(tot), 'num')}${td(eur(tot / l.length), 'num')}${td(pct2(tot / vol), 'num')}</tr>` : ''}</tbody></table></div>
   ${conseils ? `<h3>À partir de quel montant acheter ?</h3><ul class="tarifs">${conseils}</ul>` : ''}
   ${cher.length ? `<h3>Les ordres où les frais ont le plus pesé</h3><table class="histo chers"><thead><tr>${th('Ordre')}${th('Montant', 'num')}${th('Frais', 'num')}${th('Poids', 'num')}</tr></thead><tbody>${cher.map(x => div([td(`<button class="lk" data-act="asset" data-v="${x.acc}|${x.asset}">${esc(A(x.asset).name)}</button><span class="sub">${TYPES[x.type]}, ${dOp(x.o)}</span>`), td(eur(x.v), 'num'), td(eur(x.f), 'num'), td(`<b>${pct2(x.r)}</b>`, 'num')])).join('')}</tbody></table>` : ''}
-  <p class="note" style="margin-top:14px">Une vente a aussi ses frais : un aller-retour coûte environ le double. Les frais de change et l'écart entre prix d'achat et de vente sont souvent compris dans le cours, donc invisibles ici.${vides.length ? ` ${vides.map(a => ACC[a]).join(', ')} : presque aucun frais n'est saisi.` : ''}${F.includes('PEA') ? ' Pour les actions françaises, la taxe sur les transactions financières fait monter le pourcentage.' : ''}</p></section>`;
+  <p class="note" style="margin-top:14px">Une vente a aussi ses frais : un aller-retour coûte environ le double. Les frais de change et l'écart entre prix d'achat et de vente sont souvent compris dans le cours, donc invisibles ici.${vides.length ? ` ${vides.map(a => ACC[a]).join(', ')} : presque aucun frais n'est saisi.` : ''}${F.includes('PEA') ? ' Pour les actions françaises, la taxe sur les transactions financières fait monter le pourcentage.' : ''}</p>`, !petit());
 }

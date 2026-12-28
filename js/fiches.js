@@ -14,6 +14,18 @@ function lireCrois(rows) {
 }
 /* « thème > texte », suivi de « > aaaa-mm-jj » quand le point vient d'une nouvelle récente */
 const lirePoints = s => insec(s).split('|').map(x => { const [k, ...r] = x.split('>').map(y => y.trim()), d = r.length > 1 && /^\d{4}-\d\d-\d\d$/.test(r.at(-1)) ? r.pop() : null; return r.length ? [k, r.join(' > '), ...(d ? [d] : [])] : null; }).filter(x => x && x[0] && x[1]);
+/* un point reste « nouveau » dix jours */
+const recent = d => (Date.parse(today()) - Date.parse(d)) / 864e5 < 10;
+const nouveaux = t => { const a = FI.a?.[t]; return a ? [['plus', a.plus], ['moins', a.moins]].flatMap(([s, l]) => l.filter(x => x[2] && recent(x[2])).map(x => ({ s, x: x[1], d: x[2] }))).sort((x, y) => x.d < y.d ? 1 : -1) : []; };
+/* sur l'accueil : le point le plus récent des titres détenus, puis les noms de la Watchlist */
+function nouvelles(F, b) {
+  const vu = new Set(), l = held(b).filter(p => F.includes(p.acc)).map(p => ({ p, t: cle(p.asset) })).filter(({ t }) => t && !vu.has(t) && vu.add(t)).map(q => ({ ...q, n: nouveaux(q.t) })).filter(q => q.n.length).sort((x, y) => x.n[0].d < y.n[0].d ? 1 : -1).slice(0, 3);
+  const r = l.map(({ p, n }) => ({ h: `<b>${esc(A(p.asset).name)}</b>, ${n[0].s === 'plus' ? 'point positif' : 'point négatif'} : ${esc(n[0].x)}${n.length > 1 ? ` <span class="muted">Et ${n.length - 1} autre${n.length > 2 ? 's' : ''}.</span>` : ''}`, act: 'asset', v: `${p.acc}|${p.asset}` }));
+  if (F.length > 1) { const w = [...new Map(S.watch.flatMap(w => w.groups.flatMap(g => g.items)).map(n => [trouve(n), n])).entries()].filter(([t]) => t && !vu.has(t) && nouveaux(t).length).map(([, n]) => `<b>${esc(n)}</b>`); if (w.length) r.push({ h: `Du nouveau dans ta Watchlist : ${w.slice(0, 5).join(', ')}${w.length > 5 ? ` et ${w.length - 5} autre${w.length > 6 ? 's' : ''}` : ''}.`, act: '', v: 'watchlist' }); }
+  return r;
+}
+/* P/E dans la Watchlist ; signalé quand un élément exceptionnel fausse le bénéfice */
+const peW = t => { const v = valo(t).pe, al = FI.c?.[t]?.al; return !v ? '' : al === 'haut' || al === 'bas' ? 'P/E\u00a0faussé' : `P/E\u00a0${clean(N1.format(v))}`; };
 const datePt = d => { const n = (Date.parse(today()) - Date.parse(d)) / 864e5, t = d.slice(0, 4) === today().slice(0, 4) || n < 300 ? dShort(d).replace(/^1 /, '1er ') : dLong(d); return ` <small${n < 10 ? ' class="nv"' : ''}>${n < 10 ? 'Nouveau, le' : 'Le'} ${t}</small>`; };
 function lireAvis(rows) {
   if (rows[0]?.c[0]?.v !== 'Code') throw new Error('onglet'); const o = {};
@@ -27,7 +39,7 @@ function chargeFiches(manual) {
     try { localStorage.setItem(KEY_FI, JSON.stringify(FI)); } catch (e) { } return true;
   });
 }
-async function fichesPuis(manual) { if (S.vide || !await chargeFiches(manual)) return; if (dlg.open && FO) remplitFiche(FO); else if (view() === 'comparer' && !document.activeElement?.dataset?.cmp) rafraichir(); }
+async function fichesPuis(manual) { if (S.vide || !await chargeFiches(manual)) return; if (dlg.open && FO) remplitFiche(FO); else if (['apercu', 'watchlist'].includes(view()) && !/^(INPUT|SELECT)$/.test(document.activeElement?.tagName) || view() === 'comparer' && !document.activeElement?.dataset?.cmp) rafraichir(); }
 
 /* ---------- croissance ---------- */
 /* nombre : croissance ; « gain » : passé de la perte au bénéfice ; « perte » : en perte ; null : inconnu */
@@ -109,7 +121,7 @@ function avisHTML(t) {
 
 /* ---------- dans une fiche ---------- */
 let FO = null;
-const fichesHTML = '<section class="ratios crois" id="crois"></section><section class="ratios avis" id="avis"></section>';
+const croisSec = '<section class="ratios crois" id="crois"></section>', avisSec = '<section class="ratios avis" id="avis"></section>';
 function remplitFiche(t) {
   const c = $('#crois', dlg), a = $('#avis', dlg); if (!c || !a) return; const h = croisHTML(t), k = avisHTML(t);
   if (c.pose !== h) { c.innerHTML = c.pose = h; dessineBarres(c, t); } if (a.pose !== k) a.innerHTML = a.pose = k; a.hidden = !k;

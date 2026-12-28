@@ -17,13 +17,20 @@ function lireHisto(rows) {
   const o = {}; for (const { c } of rows) { const t = String(c[0]?.v || '').toUpperCase(), s = c[1]?.v; if (t && typeof s === 'string' && s.includes(':')) o[t] = s.split(';').map(x => x.split(':').map(Number)).filter(x => x[0] > 0 && x[1] > 0).map(([d, p]) => [d - 25569, p]); }
   return o;
 }
+/* un relevé par semaine, en partant du dernier */
+const hebdo = l => { const r = []; for (const x of [...l].sort((a, b) => b[0] - a[0])) if (!r.length || r.at(-1)[0] - x[0] >= 6.5 * 864e5) r.push(x); return r.reverse(); };
+/* cryptos : Coinbase d'abord, qui accepte bien plus de demandes ; CoinGecko pour les monnaies qui n'y sont pas */
+async function histoCrypto(s) {
+  try { const d = await get(`https://api.coinbase.com/v2/prices/${s}-EUR/historic?period=year`), l = (d.data?.prices || []).map(x => [x.time * 1000, +x.price]).filter(x => x[0] > 0 && x[1] > 0); if (l.length > 90) return hebdo(l); } catch (e) { }
+  const d = await get(`https://api.coingecko.com/api/v3/coins/${CG[s]}/market_chart?vs_currency=eur&days=365&interval=daily`); return hebdo((d.prices || []).filter(x => x[1] > 0));
+}
 async function chargeHisto(l) {
   const j = today(), il = [...new Set(l.flatMap(t => [t, deviseH(t)]).filter(Boolean))].filter(t => H[t]?.j !== j && !(Date.now() - essais[t] < 6e5)); if (!il.length) return false;
   for (const t of il) essais[t] = Date.now(); let neuf = false; const mets = (t, v) => { if (v.length > 1) { H[t] = { j, v }; neuf = true; } };
   const act = il.filter(t => !t.startsWith('CRYPTO:') && /^[\w.:\-]+$/.test(t)), cry = il.filter(t => CG[t.slice(7)] && t.startsWith('CRYPTO:'));
   await Promise.all([
     act.length && feuille() ? readSheet(feuille(), `sheet=Historique&tq=${encodeURIComponent('select A,B where ' + act.map(t => `A='${t}'`).join(' or '))}`, lireHisto).then(o => { for (const t of act) if (o[t]) mets(t, o[t]); }).catch(() => { }) : null,
-    (async () => { for (const t of cry) try { const d = await get(`https://api.coingecko.com/api/v3/coins/${CG[t.slice(7)]}/market_chart?vs_currency=eur&days=365&interval=daily`), p = (d.prices || []).filter(x => x[1] > 0); mets(t, p.filter((_, i) => (p.length - 1 - i) % 7 === 0).map(x => [jourN(x[0]), +x[1].toPrecision(7)])); } catch (e) { } })()
+    (async () => { for (const t of cry) try { mets(t, (await histoCrypto(t.slice(7))).map(x => [jourN(x[0]), +x[1].toPrecision(7)])); } catch (e) { } })()
   ]);
   if (neuf) try { localStorage.setItem(KEY_H, JSON.stringify(H)); } catch (e) { try { localStorage.removeItem(KEY_H); } catch (x) { } }
   return neuf;
@@ -80,8 +87,8 @@ function dessineCourbe() {
 function openCote(t) {
   const p = held(book()).find(x => cle(x.asset) === t); if (p) return openAsset(`${p.acc}|${p.asset}`);
   const m = M[t]; if (!m) return; const f = ficheDe(t), hb = m.h ? m.p / m.h - 1 : null, s = serieEUR(t), bas = s.length > 2 ? Math.min(...s.map(q => q[1])) : null;
-  open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${cls(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div>${factRes(t)}</dl>${courbeHTML}
-    ${f.type === 'Action' ? ratios(t) : ''}<div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button>${f.type === 'Action' ? `<button class="btn soft" data-act="comparer" data-v="${esc(t)}">Comparer</button>` : ''}</div>${f.type === 'Action' ? fichesHTML : ''}</div>`, true); FO = null; if (f.type === 'Action') suiteFiche(t); courbe(t);
+  open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${clsV(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div>${factRes(t)}</dl>
+    <div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button>${f.type === 'Action' ? `<button class="btn soft" data-act="comparer" data-v="${esc(t)}">Comparer</button>` : ''}</div>${courbeHTML}${f.type === 'Action' ? avisSec + ratios(t) + croisSec : ''}</div>`, true); FO = null; if (f.type === 'Action') suiteFiche(t); courbe(t);
 }
 function acheteCote(t) {
   const id = Object.keys(S.assets).find(i => cle(i) === t); openOp({ type: 'achat', asset: id || '+', ...(U.acc === 'ALL' && US.test(t) ? { acc: 'CTO' } : {}) });
@@ -91,22 +98,24 @@ function acheteCote(t) {
 const CLASSE = { liste: 'Par secteur', hausse: 'Hausses', baisse: 'Baisses', repli: 'Replis' };
 function classement(ligne) {
   const v = U.wv, l = [...new Map(S.watch.flatMap(w => w.groups.flatMap(g => g.items)).map(n => [trouve(n), n])).entries()].map(([t, n]) => ({ n, m: M[t] })).filter(x => x.m && (v === 'repli' ? x.m.h : x.m.c != null)), k = v === 'repli' ? x => x.m.p / x.m.h : x => v === 'hausse' ? -x.m.c : x.m.c;
-  const r = l.filter(x => v === 'repli' || (v === 'hausse' ? x.m.c > 0 : x.m.c < 0)).sort((a, b) => k(a) - k(b)).slice(0, 30);
+  const r = l.filter(x => v === 'repli' || clsV(x.m.c) === (v === 'hausse' ? 'up' : 'down')).sort((a, b) => k(a) - k(b)).slice(0, 30);
   return `<section class="block"><div class="board"><div class="flat"><ul>${r.map(x => `<li>${ligne(x.n)}</li>`).join('')}</ul>${r.length ? '' : '<p class="note">Aucune valeur dans ce cas.</p>'}</div></div></section>`;
 }
 
 /* ---------- vue d'ensemble : les titres détenus, du plus au moins remuant ---------- */
 function mesValeurs(F, b) {
   const l = held(b).filter(p => F.includes(p.acc) && M[cle(p.asset)]?.c != null).map(p => { const m = M[cle(p.asset)]; return { p, m, g: p.value - p.value / (1 + m.c / 100), j: dujour(m) }; }).sort((x, y) => y.j - x.j || Math.abs(y.g) - Math.abs(x.g)); if (l.length < 2) return '';
-  return `<section class="valeurs neuf" aria-label="Tes valeurs"><ul style="--col:${l.length < 8 ? l.length : [7, 6, 5].map(c => [Math.ceil(l.length / c) * c - l.length, c]).sort((x, y) => x[0] - y[0])[0][1]}">${l.map(({ p, m, g, j }) => `<li><button data-act="asset" data-v="${p.acc}|${p.asset}"><span class="vn" title="${esc(A(p.asset).name)}">${esc(A(p.asset).name)}</span>${mini(cle(p.asset), 120, 34) || '<span class="mini"></span>'}<span class="vj"><b class="${j ? cls(m.c) : 'muted'}">${varPct(m.c)}</b><span>${j ? eurS(g) : dShort(m.t)}</span></span></button></li>`).join('')}</ul></section>`;
+  return `<section class="valeurs neuf" aria-label="Tes valeurs"><ul style="--col:${l.length < 8 ? l.length : [7, 6, 5].map(c => [Math.ceil(l.length / c) * c - l.length, c]).sort((x, y) => x[0] - y[0])[0][1]}">${l.map(({ p, m, g, j }) => `<li><button data-act="asset" data-v="${p.acc}|${p.asset}"><span class="vn" title="${esc(A(p.asset).name)}">${esc(A(p.asset).name)}</span>${mini(cle(p.asset), 120, 34) || '<span class="mini"></span>'}<span class="vj"><b class="${j ? clsV(m.c) : 'muted'}">${varPct(m.c)}</b><span>${j ? eurS(g) : dShort(m.t)}</span></span></button></li>`).join('')}</ul></section>`;
 }
 
-/* ---------- dividendes des 12 prochains mois ----------
-   Annoncés : date et montant connus. Estimés : ceux de l'année écoulée, décalés d'un an, pour les titres encore détenus.
+/* ---------- dividendes sur 12 mois, à partir du mois en cours ----------
+   Reçus : ceux du mois en cours.    Annoncés : date et montant connus. Estimés : ceux de l'année écoulée, décalés d'un an, pour les titres encore détenus.
    Un titre qui verse au moins trois fois par an est estimé à son dernier montant, les autres au montant du même versement. */
 const unAn = (d, k = 1) => `${+d.slice(0, 4) + k}${d.slice(4)}`;
+const jourM = d => +d.slice(8) === 1 ? '1er' : +d.slice(8);
+const moisSuivants = n => { const l = [curMonth()]; while (l.length < n) l.push(nextMonth(l.at(-1))); return l; };
 function prevision(F) {
-  const t = today(), fin = unAn(t), out = dividendes(F).filter(d => d.pay > t && d.pay <= fin && !d.op).map(d => ({ ...d, sur: true })), ratio = unefois('div', rapproche).ratio;
+  const t = today(), fin = moisSuivants(12).at(-1) + '-31', out = dividendes(F).filter(d => d.pay > t && d.pay <= fin && !d.op).map(d => ({ ...d, sur: true })), ratio = unefois('div', rapproche).ratio;
   for (const p of held(book()).filter(p => F.includes(p.acc) && A(p.asset).type !== 'Crypto')) {
     const c = cle(p.asset), l = (S.divs || []).filter(x => x.t === c && x.v > 0 && x.pay).sort((a, b) => a.pay < b.pay ? -1 : 1); if (!l.length) continue;
     const der = l.at(-1), an = l.filter(x => jours(x.pay, der.pay) < 350), regulier = an.length >= 3;
@@ -115,11 +124,11 @@ function prevision(F) {
   return out.sort((a, b) => a.pay < b.pay ? -1 : 1);
 }
 function calDiv(F) {
-  if (!S.divs || !F.some(a => a !== 'CRYPTO')) return ''; const l = prevision(F); if (!l.length) return '';
-  const som = a => a.reduce((s, d) => s + d.net, 0), tot = som(l), sur = som(l.filter(d => d.sur)), t = today(), recu = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date > unAn(t, -1) && o.date <= t).reduce((s, o) => s + o.amount, 0);
-  const ms = []; for (let m = t.slice(0, 7); m <= unAn(t).slice(0, 7); m = nextMonth(m)) ms.push(m); if (!l.some(d => d.pay.startsWith(ms.at(-1)))) ms.pop();
+  if (!S.divs || !F.some(a => a !== 'CRYPTO')) return ''; const t = today(), deja = sorted().filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date.startsWith(curMonth()) && o.date <= t).map(o => ({ acc: o.acc, asset: o.asset, pay: o.date, net: o.amount, sur: true, recu: o.p ? 'reçu' : `reçu le ${jourM(o.date)}` })), l = [...deja, ...prevision(F)]; if (!l.length) return '';
+  const som = a => a.reduce((s, d) => s + d.net, 0), tot = som(l), sur = som(l.filter(d => d.sur)), recu = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date > unAn(t, -1) && o.date <= t).reduce((s, o) => s + o.amount, 0);
+  const ms = moisSuivants(12);
   const mx = Math.max(...ms.map(m => som(l.filter(d => d.pay.startsWith(m)))));
-  return `<section class="block caldiv neuf"><div class="head"><h2>Tes 12 prochains mois</h2></div><p class="lead">Environ <b>${eur(tot)}</b> net attendus${recu ? `, contre <b>${eur(recu)}</b> reçus sur les 12 derniers mois` : ''}.</p>
-    <ol class="mois">${ms.map(m => { const d = l.filter(x => x.pay.startsWith(m)), s = som(d); return `<li${d.length ? '' : ' class="rien"'}><p><b>${cap(mShort(m))}</b><span class="num">${d.length ? eur(s) : '–'}</span></p><span class="track"><i style="width:${mx ? s / mx * 100 : 0}%"></i></span>${d.length ? `<ul>${d.map(x => `<li class="${x.sur ? 'sur' : 'est'}"><span><button class="lk" data-act="asset" data-v="${x.acc}|${x.asset}">${esc(A(x.asset).name)}</button><small>${x.sur ? 'le' : 'vers le'} ${x.pay.endsWith('-01') ? '1er' : +x.pay.slice(8)}</small></span><span class="num">${eur(x.net)}</span></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ol>
-    <p class="note"><span class="pt sur"></span>Annoncé : ${eur(sur)}. <span class="pt est"></span>Estimé : ${eur(tot - sur)}, d'après les dividendes versés sur un an et les titres que tu détiens aujourd'hui. Une entreprise peut changer la date ou le montant.</p></section>`;
+  return `<section class="block caldiv neuf"><div class="head"><h2>Tes dividendes sur 12 mois</h2></div><p class="lead">Environ <b>${eur(tot)}</b> net de ${mLong(ms[0])} à ${mLong(ms[11])}${recu ? `, contre <b>${eur(recu)}</b> reçus sur les 12 derniers mois` : ''}.</p>
+    <ol class="mois">${ms.map(m => { const d = l.filter(x => x.pay.startsWith(m)), s = som(d); return `<li${d.length ? '' : ' class="rien"'}><p><b>${cap(mShort(m))}</b><span class="num">${d.length ? eur(s) : '–'}</span></p><span class="track"><i style="width:${mx ? s / mx * 100 : 0}%"></i></span>${d.length ? `<ul>${d.map(x => `<li class="${x.sur ? 'sur' : 'est'}"><span><button class="lk" data-act="asset" data-v="${x.acc}|${x.asset}">${esc(A(x.asset).name)}</button><small>${x.recu || `${x.sur ? 'le' : 'vers le'} ${jourM(x.pay)}`}</small></span><span class="num">${eur(x.net)}</span></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ol>
+    <p class="note"><span class="pt sur"></span>Reçu ou annoncé : ${eur(sur)}. <span class="pt est"></span>Estimé : ${eur(tot - sur)}, d'après les dividendes versés sur un an et les titres que tu détiens aujourd'hui. Une entreprise peut changer la date ou le montant.</p></section>`;
 }
