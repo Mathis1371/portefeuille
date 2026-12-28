@@ -155,10 +155,7 @@ function suite(F) {
 }
 const prevMonth = m => { let [y, k] = m.split('-').map(Number); if (--k < 1) { k = 12; y--; } return `${y}-${pad(k)}`; };
 const idxAt = (n, m) => S.snaps[m]?.idx?.[n] ?? null;
-/* variation affichée en bourse, sans les dividendes */
-function idxPrix(n, from, to) { const a = idxAt(n, from), b = idxAt(n, to); if (!a || !b) return null; if (!USD.includes(n)) return b / a - 1; const x = fxFin(from), y = fxFin(to); return x && y ? b / y / (a / x) - 1 : null; }
-/* la même, dividendes réinvestis */
-function idxPerf(n, from, to) { const v = idxPrix(n, from, to); return v == null ? null : (1 + v) * partDiv(n, from, to) - 1; }
+function idxPerf(n, from, to) { const a = idxAt(n, from), b = idxAt(n, to); if (!a || !b) return null; if (!USD.includes(n)) return b / a - 1; const x = fxFin(from), y = fxFin(to); return x && y ? b / y / (a / x) - 1 : null; }
 
 function years(F) {
   const by = {};
