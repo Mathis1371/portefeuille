@@ -85,10 +85,12 @@ function dessineCourbe() {
 
 /* ---------- fiche d'une valeur suivie, sans la détenir ---------- */
 function openCote(t) {
+  /* chiffres du S&P 500 pas encore lus : la fiche se complète dès qu'ils arrivent */
+  if (!SP && US.test(t) && !S.fond?.[t]) chargeSP().then(ok => { if (ok && SP[t] && dlg.open && FO === t) openCote(t); });
   const p = held(book()).find(x => cle(x.asset) === t); if (p) return openAsset(`${p.acc}|${p.asset}`);
   const m = M[t]; if (!m) return; const f = ficheDe(t), hb = m.h ? m.p / m.h - 1 : null, s = serieEUR(t), bas = s.length > 2 ? Math.min(...s.map(q => q[1])) : null;
-  open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${clsV(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div>${factRes(t)}</dl>
-    <div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button>${f.type === 'Action' ? `<button class="btn soft" data-act="comparer" data-v="${esc(t)}">Comparer</button>` : ''}</div>${courbeHTML}${f.type === 'Action' ? avisSec + ratios(t) + croisSec : ''}</div>`, true); FO = null; if (f.type === 'Action') suiteFiche(t); courbe(t);
+  open(`${head(esc(nomCote(t)), `<p class="muted">${esc([f.type, t, f.type === 'Action' ? f.sector || SP?.[t]?.m : '', f.zone].filter(Boolean).join(', '))}</p>`)}<div class="db"><dl class="facts"><div><dt>Cours</dt><dd>${prixE(coursEUR(t))}</dd></div><div><dt>${dujour(m) ? "Aujourd'hui" : 'Dernière séance'}</dt><dd class="${clsV(m.c)}">${varPct(m.c)}</dd></div><div><dt>Écart au plus haut</dt><dd>${hb == null ? '–' : hb > -.005 ? 'Au plus haut' : pctS(hb)}</dd></div>${factRes(t)}</dl>
+    <div class="df gestes"><button class="btn main" data-act="opcote" data-v="${esc(t)}">Acheter</button><button class="btn soft" data-act="alerte" data-v="${esc(t)}">Alerte de prix</button>${f.type === 'Action' ? `<button class="btn soft" data-act="comparer" data-v="${esc(t)}">Comparer</button>` : ''}${dansListe(t) ? '' : `<button class="btn soft" data-act="lister" data-v="${esc(t)}">Suivre</button>`}</div>${courbeHTML}${f.type === 'Action' ? avisSec + ratios(t) + croisSec : ''}</div>`, true); FO = null; if (f.type === 'Action') suiteFiche(t); courbe(t);
 }
 function acheteCote(t) {
   const id = Object.keys(S.assets).find(i => cle(i) === t); openOp({ type: 'achat', asset: id || '+', ...(U.acc === 'ALL' && US.test(t) ? { acc: 'CTO' } : {}) });

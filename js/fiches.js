@@ -25,7 +25,7 @@ function nouvelles(F, b) {
   return r;
 }
 /* P/E dans la Watchlist ; signalé quand un élément exceptionnel fausse le bénéfice */
-const peW = t => { const v = valo(t).pe, al = FI.c?.[t]?.al; return !v ? '' : al === 'haut' || al === 'bas' ? 'P/E\u00a0faussé' : `P/E\u00a0${clean(N1.format(v))}`; };
+const peW = t => { const v = valo(t).pe, al = crois(t)?.al; return !v ? '' : al === 'haut' || al === 'bas' ? 'P/E\u00a0faussé' : `P/E\u00a0${clean(N1.format(v))}`; };
 const datePt = d => { const n = (Date.parse(today()) - Date.parse(d)) / 864e5, t = d.slice(0, 4) === today().slice(0, 4) || n < 300 ? dShort(d).replace(/^1 /, '1er ') : dLong(d); return ` <small${n < 10 ? ' class="nv"' : ''}>${n < 10 ? 'Nouveau, le' : 'Le'} ${t}</small>`; };
 function lireAvis(rows) {
   if (rows[0]?.c[0]?.v !== 'Code') throw new Error('onglet'); const o = {};
@@ -47,15 +47,16 @@ const evol = (a, b) => a == null || b == null ? null : a < 0 ? 'perte' : b <= 0 
 const parAn = l => { const n = l.length; if (n < 4) return null; const e = evol(l[n - 1][1], l[n - 4][1]); return typeof e === 'number' ? (1 + e) ** (1 / 3) - 1 : e; };
 const evolT = v => v == null ? '–' : v === 'gain' ? 'Passé en positif' : v === 'perte' ? 'En perte' : pctS(v);
 const evolC = v => v === 'gain' ? 'up' : v === 'perte' ? 'down' : cls(v);
-function croissance(t) { const c = FI.c?.[t]; return c ? { c, ca: evol(...c.ca), b: evol(...c.b), ca3: parAn(c.sca), b3: parAn(c.sb) } : null; }
+function croissance(t) { const c = crois(t); return c ? { c, ca: evol(...c.ca), b: evol(...c.b), ca3: parAn(c.sca), b3: parAn(c.sb) } : null; }
 const anF = s => /^\d{4}$/.test(s) ? s : '20' + s.slice(-2);
 const dLong = d => `${dShort(d).replace(/^1 /, '1er ')} ${d.slice(0, 4)}`;
 const periode = c => c.an ? /-12-31$/.test(c.d) ? `Année ${c.d.slice(0, 4)}, comparée à la précédente.` : `Exercice clos le ${dLong(c.d)}, comparé au précédent.` : `Douze mois arrêtés au ${dLong(c.d)}, comparés aux douze précédents.`;
 function croisHTML(t) {
   const g = croissance(t); if (!g) return `<h3>Croissance</h3><p class="note">${FI.c ? 'La croissance de cette action sera ajoutée à la prochaine relecture, samedi matin.' : enF ? 'Chargement…' : 'La croissance arrive à la prochaine actualisation des cours.'}</p>`;
+  if (g.ca == null && g.b == null) return `<h3>Croissance</h3><p class="note">Les comptes publiés de cette entreprise ne permettent pas encore de mesurer sa croissance.${g.c.n ? ' ' + esc(g.c.n) : ''}</p>`;
   const c = g.c, q = c.an ? c.d.endsWith('12-31') ? `en ${c.d.slice(0, 4)}` : 'sur le dernier exercice' : 'sur douze mois', f = (n, v, s) => `<div><dt>${n}</dt><dd class="${evolC(v)}${typeof v === 'string' ? ' mot' : ''}">${evolT(v)}<small>${s}</small></dd></div>`, y = c.sca.at(-4)?.[0], y2 = c.sb.at(-4)?.[0];
   return `<h3>Croissance</h3><dl class="facts">${f('Chiffre d\'affaires', g.ca, q)}${f('Chiffre d\'affaires', g.ca3, y ? `par an depuis ${anF(y)}` : 'par an, sur trois ans')}${f('BPA', g.b, q)}${f('BPA', g.b3, y2 ? `par an depuis ${anF(y2)}` : 'par an, sur trois ans')}</dl>
-    <div class="duo"><figure><figcaption>Chiffre d'affaires, par exercice</figcaption><div class="plot barres" data-serie="sca"></div></figure><figure><figcaption>Bénéfice par action, par exercice</figcaption><div class="plot barres" data-serie="sb"></div></figure></div>
+    ${c.sca.length < 2 && c.sb.length < 2 ? '' : `<div class="duo">${c.sca.length < 2 ? '' : `<figure><figcaption>Chiffre d'affaires, par exercice</figcaption><div class="plot barres" data-serie="sca"></div></figure>`}${c.sb.length < 2 ? '' : `<figure><figcaption>Bénéfice par action, par exercice</figcaption><div class="plot barres" data-serie="sb"></div></figure>`}</div>`}
     <p class="note">${periode(c)} BPA : bénéfice par action.${c.n ? ` ${esc(c.n)}` : ''}</p>`;
 }
 /* une barre par exercice ; au-dessus, la croissance sur un an. Aucun montant : les comptes ne sont pas tous en euros. */
@@ -73,7 +74,7 @@ function barresAn(box, l, nom, coul = 'var(--brand)') {
   box.replaceChildren(s); const dim = k => bars.forEach((b, i) => b.setAttribute('opacity', k < 0 || i === k ? 1 : .45));
   hover(s, xs, (i, cx, cy) => { dim(i); showTip(cx, cy, `${nom}, ${l[i][0]}`, [i ? ['Sur un an', evolT(g[i])] : ['Premier exercice affiché', '']]); }, () => dim(-1));
 }
-const dessineBarres = (box, t, coul, q = '') => { const c = FI.c?.[t]; if (c) for (const n of $$(`[data-serie]${q}`, box)) barresAn(n, c[n.dataset.serie], n.dataset.serie === 'sca' ? "Chiffre d'affaires" : 'BPA', coul); };
+const dessineBarres = (box, t, coul, q = '') => { const c = crois(t); if (c) for (const n of $$(`[data-serie]${q}`, box)) barresAn(n, c[n.dataset.serie], n.dataset.serie === 'sca' ? "Chiffre d'affaires" : 'BPA', coul); };
 
 /* ---------- points positifs et négatifs ----------
    Valorisation, croissance, rentabilité et cours sont déduits des chiffres du moment ; le reste est écrit après lecture des résultats. */
@@ -113,9 +114,9 @@ function points(t) {
 const listeP = (l, c, n) => `<div class="pm ${c}"><h4>${ic(c)}${n}</h4>${l.length ? `<ul>${l.map(([k, x, d]) => `<li><b>${esc(k)}</b> ${esc(x)}${d ? datePt(d) : ''}</li>`).join('')}</ul>` : '<p class="note">Rien de marquant.</p>'}</div>`;
 /* des résultats plus récents que la dernière relecture, ou une relecture hebdomadaire arrêtée depuis plus d'un mois */
 function perime(t, a) { if (!a?.d) return ''; const r = (S.res || []).some(x => x.t === t && x.d > a.d && x.d < today()), v = Date.now() - Date.parse(a.d) > 31 * 864e5; return r || v ? ` <b>${r ? 'De nouveaux résultats sont sortis depuis' : 'La dernière relecture a plus d\'un mois'} : ces points sont à revoir.</b>` : ''; }
-const sourceP = (t, a, seul) => a ? `${seul ? "Perspectives, activité et risques : d'après les" : 'Les autres viennent des'} ${esc(a.p || 'derniers résultats')} et de l'actualité, relus le ${dLong(a.d)}.${perime(t, a)}` : FI.a ? 'Les points sur l\'activité, les perspectives et les risques seront ajoutés à la prochaine relecture, samedi matin.' : 'Les points sur l\'activité et les perspectives arrivent à la prochaine actualisation des cours.';
+const sourceP = (t, a, seul) => a ? `${seul ? "Perspectives, activité et risques : d'après les" : 'Les autres viennent des'} ${esc(a.p || 'derniers résultats')} et de l'actualité, relus le ${dLong(a.d)}.${perime(t, a)}` : FI.a ? !suivieSite(t) ? 'Les points sur l\'activité, les perspectives et les risques ne sont écrits que pour les actions que tu suis : ajoute-la à ta Watchlist, ils arriveront à la relecture du samedi matin.' : 'Les points sur l\'activité, les perspectives et les risques seront ajoutés à la prochaine relecture, samedi matin.' : 'Les points sur l\'activité et les perspectives arrivent à la prochaine actualisation des cours.';
 function avisHTML(t) {
-  const p = points(t); if (!p.a && !FI.c?.[t] && !p.plus.length && !p.moins.length) return '';
+  const p = points(t); if (!p.a && !crois(t) && !p.plus.length && !p.moins.length) return '';
   return `<h3>Pourquoi l'acheter, ou non</h3><div class="duo">${listeP(p.plus, 'plus', 'Points positifs')}${listeP(p.moins, 'moins', 'Points négatifs')}</div><p class="note">Valorisation, croissance, ROCE et cours suivent les chiffres du moment. ${sourceP(t, p.a)} C'est une aide pour réfléchir, pas un conseil d'achat.</p>`;
 }
 
@@ -134,7 +135,7 @@ function choixCmp() {
   const vu = new Set(), g = [], mets = (n, l) => { const r = l.filter(t => t && M[t]?.p && ficheDe(t).type === 'Action' && !vu.has(t) && vu.add(t)).sort((a, b) => nomCle(a).localeCompare(nomCle(b), 'fr')); if (r.length) g.push([n, r]); };
   mets('Tes actions', held(book()).sort((a, b) => b.value - a.value).map(p => p.asset).filter(i => A(i).type === 'Action').map(cle));
   for (const w of S.watch) mets(w.name, w.groups.flatMap(x => x.items).map(n => trouve(n)));
-  mets('Déjà vendues', Object.keys(S.assets).filter(i => A(i).type === 'Action').map(cle)); return g;
+  mets('Déjà vendues', Object.keys(S.assets).filter(i => A(i).type === 'Action').map(cle)); if (SP) mets('Autres actions du S&P 500', Object.keys(SP)); return g;
 }
 /* la voisine proposée : même secteur si possible */
 const voisine = (t, l) => { const s = ficheDe(t).sector; return l.find(x => x !== t && s && ficheDe(x).sector === s) || l.find(x => x !== t); };

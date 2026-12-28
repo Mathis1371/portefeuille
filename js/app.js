@@ -377,10 +377,11 @@ const ICON = {
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', moins: '<path d="M5 12h14"/>', ok: '<path d="M5 12.5l4.500 4.500L19 7.500"/>', sync: '<path d="M20 11a8 8 0 0 0-14.3-4.3L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.3 4.3l1.7-1.8M20 20v-4.5h-4.5"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', bin: '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 11v5M13.5 11v5"/>',
+  screener: '<path d="M4 5h16l-6.200 7.400v6.100l-3.600-2v-4.100z"/>', reglettes: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/>',
   x: '<path d="M6 6l12 12M18 6L6 18"/>', moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>'
 };
 const ic = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-const VIEWS = { apercu: "Vue d'ensemble", positions: 'Positions', operations: 'Opérations', dividendes: 'Dividendes', performance: 'Performance', watchlist: 'Watchlist', reglages: 'Réglages', bilan: "Bilan de l'année", comparer: 'Comparer deux actions' };
+const VIEWS = { apercu: "Vue d'ensemble", positions: 'Positions', operations: 'Opérations', dividendes: 'Dividendes', performance: 'Performance', watchlist: 'Watchlist', screener: 'Screener', reglages: 'Réglages', bilan: "Bilan de l'année", comparer: 'Comparer deux actions' };
 const U = { acc: 'ALL', range: 'all', sort: { k: 'value', d: -1 }, alloc: 'pos', opT: '', opY: '', opQ: '', divY: null, perf: 'all', off: {}, last: null, wv: 'liste', co: '12', opN: 60 };
 const view = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'apercu'; };
 const FA = () => U.acc === 'ALL' ? ALL : [U.acc];
@@ -421,14 +422,14 @@ function rafraichir() {
   $$(q, $('#main')).forEach((n, i) => { if (x[i]) n.scrollLeft = x[i]; });
 }
 function peindre(doux) {
-  const foc = document.activeElement?.dataset?.k, v = view(), b = book(), F = FA(), t = totals(F, b), pane = !['watchlist', 'reglages', 'comparer'].includes(v);
+  const foc = document.activeElement?.dataset?.k, v = view(), b = book(), F = FA(), t = totals(F, b), pane = !['watchlist', 'screener', 'reglages', 'comparer'].includes(v);
   document.title = `${VIEWS[v]} – Portefeuille`;
-  if (pose($('#nav'), Object.entries(VIEWS).filter(([k]) => !['reglages', 'bilan', 'comparer'].includes(k)).map(([k, n]) => `<a href="#${k}" data-k="nav:${k}" ${k === ({ bilan: 'performance', comparer: 'watchlist' }[v] || v) ? 'aria-current="page"' : ''}>${ic(k)}${k === 'apercu' ? `<span class="long">${n}</span><span class="court">Accueil</span>` : k === 'performance' ? `<span class="long">${n}</span><span class="court">Perf.</span>` : `<span>${n}</span>`}</a>`).join(''), true)) { const nv = $('#nav'), c = $('[aria-current]', nv); nv.scrollLeft = c ? c.offsetLeft - nv.offsetLeft - (nv.clientWidth - c.offsetWidth) / 2 : 0; }
+  if (pose($('#nav'), Object.entries(VIEWS).filter(([k]) => !['reglages', 'bilan', 'comparer'].includes(k)).map(([k, n]) => `<a href="#${k}" data-k="nav:${k}" ${k === ({ bilan: 'performance', comparer: 'watchlist' }[v] || v) ? 'aria-current="page"' : ''}${k === 'screener' ? ' class="ailleurs"' : k === 'watchlist' && v === 'screener' ? ' class="ici"' : ''}>${ic(k)}${k === 'apercu' ? `<span class="long">${n}</span><span class="court">Accueil</span>` : k === 'performance' ? `<span class="long">${n}</span><span class="court">Perf.</span>` : `<span>${n}</span>`}</a>`).join(''), true)) { const nv = $('#nav'), c = $('[aria-current]', nv); nv.scrollLeft = c ? c.offsetLeft - nv.offsetLeft - (nv.clientWidth - c.offsetWidth) / 2 : 0; }
   status(b); $('#gear').toggleAttribute('aria-current', v === 'reglages'); const late = lie.cle ? !!lie.etat && lie.etat !== 'reseau' || !storageOK : (S.settings.unsaved || 0) >= 5 || !storageOK; $('#gear').classList.toggle('old', late); $('#gear').title = late ? lie.cle ? 'Réglages : la synchronisation est arrêtée' : 'Réglages : pense à télécharger une sauvegarde' : 'Réglages';
   $('#tabs').hidden = !pane; $('#hero').classList.toggle('compact', v !== 'apercu');
   pose($('#tabs'), [['ALL', 'Tout'], ...Object.entries(ACC)].map(([k, n]) => `<button data-act="acc" data-v="${k}" data-k="acc:${k}" aria-pressed="${k === U.acc}"><b>${n}</b><span>${eurT(k === 'ALL' ? totals(ALL, b).value : totals([k], b).value)}</span></button>`).join(''), doux);
   if (S.vide) { $('#tabs').hidden = true; $('#hero').innerHTML = '<h1 class="title">Portefeuille</h1>'; pose($('#main'), accueil(), doux); return; }
-  hero(v, t, F); if (pose($('#main'), PAGES[v](F, b, t), doux) || v === 'operations') AFTER[v]?.(F, b, t, doux);
+  hero(v, t, F); if (pose($('#main'), PAGES[v](F, b, t), doux) || v === 'operations' || v === 'screener') AFTER[v]?.(F, b, t, doux);
   const ou = v + U.acc; if (!doux && ou !== U.ou) entree(v !== U.ouv); U.ou = ou; U.ouv = v;
   if (foc) $(`[data-k="${CSS.escape(foc)}"]`)?.focus({ preventScroll: true });
 }
@@ -450,7 +451,7 @@ function status(b) {
 function hero(v, t, F) {
   const h = $('#hero');
   if (v !== 'apercu') {
-    const sub = { positions: `${eur(t.hold)} investis en bourse et en cryptos, ${eur(t.cash)} de liquidités.${ligneMaj(book())}`, operations: 'Chaque achat, vente, versement ou dividende met à jour tout le reste.', dividendes: 'Montants reçus, au mois où ils ont été versés.', performance: 'Les versements sont retirés du calcul : seule compte la variation des placements.', bilan: 'Une année en une page. Chaque nouvelle année s\'ajoute seule.', comparer: 'Valorisation, croissance, rentabilité, cours et points de chacune.', watchlist: 'Les valeurs que tu surveilles et tes positions fictives.', reglages: 'Cours automatiques, sauvegarde, affichage et contrôle des données importées.' }[v];
+    const sub = { positions: `${eur(t.hold)} investis en bourse et en cryptos, ${eur(t.cash)} de liquidités.${ligneMaj(book())}`, operations: 'Chaque achat, vente, versement ou dividende met à jour tout le reste.', dividendes: 'Montants reçus, au mois où ils ont été versés.', performance: 'Les versements sont retirés du calcul : seule compte la variation des placements.', bilan: 'Une année en une page. Chaque nouvelle année s\'ajoute seule.', comparer: 'Valorisation, croissance, rentabilité, cours et points de chacune.', watchlist: 'Les valeurs que tu surveilles et tes positions fictives.', screener: 'Les 503 actions du S&P 500, filtrées et triées selon tes critères.', reglages: 'Cours automatiques, sauvegarde, affichage et contrôle des données importées.' }[v];
     h.innerHTML = `<h1 class="title">${VIEWS[v]}</h1><p class="sentence">${sub}</p>`; U.last = null; return;
   }
   if (!$('.total', h)) h.innerHTML = '<div class="heroline"><div><h1 class="total"></h1><p class="sentence"></p></div><div id="hr"></div></div><div class="herochart"></div><div class="key"><span style="--c:var(--btn)"><i></i>Valeur du portefeuille</span><span style="--c:var(--onband2)"><i></i>Total versé</span></div>';
@@ -529,10 +530,11 @@ const PAGES = {
   performance: (F, b, t) => pagePerf(F, b, t),
   bilan: F => pageBilan(F),
   comparer: () => pageComparer(),
+  screener: () => pageScreener(),
   watchlist() {
     const fx = S.fict.map((f, i) => { const p = priceEUR(f.asset), v = p == null ? null : p * f.qty; return { ...f, i, p, v, g: v == null ? null : v - f.invested }; }), inv = fx.reduce((s, f) => s + f.invested, 0), val = fx.reduce((s, f) => s + (f.v ?? f.invested), 0);
     const wLigne = n => { const t = trouve(n), m = M[t]; if (!m) return `<span>${esc(n)}<span class="sub">Cours indisponible</span></span>`; const hb = m.h ? m.p / m.h - 1 : null; return `<span class="wn"><button class="lk" data-act="cote" data-v="${esc(t)}">${esc(n)}</button>${nouveaux(t).length ? '<small class="nv">Nouveau</small>' : ''}<span class="sub">${[hb == null ? '' : hb > -.005 ? 'Au plus haut' : `${pctS(hb)} ${longCourt('du plus haut', 'du haut')}`, peW(t)].filter(Boolean).map(x => `<span>${x}</span>`).join(' ')}</span></span><span class="wp">${prixE(enEUR(m.p, t))}<span class="sub ${clsV(m.c)}">${varPct(m.c)}</span></span><button class="ib${alertesDe(t).length ? ' set' : ''}" data-act="alerte" data-v="${esc(t)}" aria-label="Alerte de prix sur ${esc(n)}" title="Alerte de prix">${ic('bell')}</button>`; };
-    return `<datalist id="lw">${cotes().map(t => `<option value="${esc(nomCote(t))}">`).join('')}</datalist><p class="note" style="margin-bottom:22px">Cours en euros. Variation de la dernière séance et écart avec le plus haut sur un an, hors effet de change. P/E : prix en années de bénéfice, « faussé » quand un élément exceptionnel déforme ce bénéfice. Touche un nom pour voir sa courbe, sa croissance et ses points positifs et négatifs, la cloche pour poser une alerte de prix.</p><div class="filters neuf">${seg('wv', U.wv, Object.entries(CLASSE), 'Classer')}<span class="sp"></span><a class="btn soft" href="#comparer">Comparer deux actions</a></div>` + (U.wv !== 'liste' ? classement(wLigne) : S.watch.map((w, i) => `<section class="block ${i ? 'full' : ''}"><div class="head"><h2>${esc(w.name)}</h2></div><div class="board">${w.groups.map((g, j) => !g.items.length ? '' : `<div${g.sector ? '' : ' class="flat"'}>${g.sector ? `<h3>${esc(g.sector)}</h3>` : ''}<ul>${g.items.map((n, k) => `<li>${wLigne(n)}<button class="ib" data-act="wdel" data-v="${i},${j},${k}" aria-label="Retirer ${esc(n)}">${ic('x')}</button></li>`).join('')}</ul></div>`).join('')}</div><form class="ajout" data-form="watch" data-v="${i}"><input name="n" list="lw" placeholder="Ajouter une valeur" aria-label="Ajouter une valeur à ${esc(w.name)}" autocomplete="off">${w.groups.some(g => g.sector) ? `<select name="g" aria-label="Secteur"><option value="">Secteur</option>${w.groups.map((g, j) => g.sector ? `<option value="${j}">${esc(g.sector)}</option>` : '').join('')}<option value="+">Nouveau secteur…</option></select><input name="s" placeholder="Nom du secteur" aria-label="Nom du nouveau secteur" autocomplete="off" hidden>` : ''}<button class="btn soft">Ajouter</button></form></section>`).join('')) +
+    return `<datalist id="lw">${cotes().map(t => `<option value="${esc(nomCote(t))}">`).join('')}</datalist><p class="note" style="margin-bottom:22px">Cours en euros. Variation de la dernière séance et écart avec le plus haut sur un an, hors effet de change. P/E : prix en années de bénéfice, « faussé » quand un élément exceptionnel déforme ce bénéfice. Touche un nom pour voir sa courbe, sa croissance et ses points positifs et négatifs, la cloche pour poser une alerte de prix.</p><div class="filters neuf">${seg('wv', U.wv, Object.entries(CLASSE), 'Classer')}<span class="sp"></span><a class="btn soft" href="#screener">${longCourt('Screener S&amp;P 500', 'Screener')}</a><a class="btn soft" href="#comparer">Comparer deux actions</a></div>` + (U.wv !== 'liste' ? classement(wLigne) : S.watch.map((w, i) => `<section class="block ${i ? 'full' : ''}"><div class="head"><h2>${esc(w.name)}</h2></div><div class="board">${w.groups.map((g, j) => !g.items.length ? '' : `<div${g.sector ? '' : ' class="flat"'}>${g.sector ? `<h3>${esc(g.sector)}</h3>` : ''}<ul>${g.items.map((n, k) => `<li>${wLigne(n)}<button class="ib" data-act="wdel" data-v="${i},${j},${k}" aria-label="Retirer ${esc(n)}">${ic('x')}</button></li>`).join('')}</ul></div>`).join('')}</div><form class="ajout" data-form="watch" data-v="${i}"><input name="n" list="lw" placeholder="Ajouter une valeur" aria-label="Ajouter une valeur à ${esc(w.name)}" autocomplete="off">${w.groups.some(g => g.sector) ? `<select name="g" aria-label="Secteur"><option value="">Secteur</option>${w.groups.map((g, j) => g.sector ? `<option value="${j}">${esc(g.sector)}</option>` : '').join('')}<option value="+">Nouveau secteur…</option></select><input name="s" placeholder="Nom du secteur" aria-label="Nom du nouveau secteur" autocomplete="off" hidden>` : ''}<button class="btn soft">Ajouter</button></form></section>`).join('')) +
     `<section class="block full"><div class="head"><h2>Positions fictives</h2><button class="btn soft" data-act="fict">Ajouter une position fictive</button></div>${fx.length ? `<div class="sheet"><table><thead><tr>${th('Actif')}${th('Quantité', 'num opt')}${th('Investi', 'num opt')}${th('Cours', 'num opt')}${th('Valeur', 'num')}${th('Gain', 'num')}${th('%', 'num opt')}<th class="acts"></th></tr></thead><tbody>${fx.map(f => div([td(`<b>${esc(A(f.asset).name)}</b>`), td(qty(f.qty), 'num opt'), td(eur(f.invested), 'num opt'), td(eur(f.p), 'num opt'), td(eur(f.v), 'num'), td(`${eurS(f.g)}<span class="sub mob ${cls(f.g)}">${pctS(f.g == null ? null : f.g / f.invested)}</span>`, 'num ' + cls(f.g)), td(pctS(f.g == null ? null : f.g / f.invested), 'num opt ' + cls(f.g)), td(`<button class="ib" data-act="fdel" data-v="${f.i}" aria-label="Supprimer ${esc(A(f.asset).name)}">${ic('bin')}</button>`, 'acts')])).join('')}<tr class="tot">${td('Total')}<td class="opt"></td>${td(eur(inv), 'num opt')}<td class="opt"></td>${td(eur(val), 'num')}${td(`${eurS(val - inv)}<span class="sub mob ${cls(val - inv)}">${pctS(val / inv - 1)}</span>`, 'num ' + cls(val - inv))}${td(pctS(val / inv - 1), 'num opt ' + cls(val - inv))}<td class="acts"></td></tr></tbody></table></div>` : '<p class="note">Aucune position fictive.</p>'}</section>`;
   },
   reglages() {
@@ -586,7 +588,7 @@ const AFTER = {
     const box = $('#divc'); if (!box) return; const y = $('[data-act=divy][aria-pressed=true]').dataset.v, d = S.ops.filter(o => o.type === 'dividende' && F.includes(o.acc) && o.date.startsWith(y));
     barChart(box, MOIS.map((m, i) => { const l = d.filter(o => +o.date.slice(5, 7) === i + 1), v = l.reduce((s, o) => s + o.amount, 0); return { x: MC[i], v, title: `${cap(m)} ${y}`, rows: l.length ? [...l.map(o => [A(o.asset).name, eur(o.amount)]), ...(l.length > 1 ? [['Total', eur(v)]] : [])] : [['Aucun dividende', '']] }; }), { all: true, color: 'var(--brand)', cap: v => discret ? '' : N2.format(v), fmt: axeE, axis: 54, muet: box.clientWidth < 560, label: `Dividendes par mois en ${y}` });
   },
-  performance: F => dessinPerf(F), bilan: F => dessinBilan(F), comparer: () => dessinComparer()
+  performance: F => dessinPerf(F), bilan: F => dessinBilan(F), comparer: () => dessinComparer(), screener: (F, b, t, doux) => apresScreener(doux)
 };
 function opList(doux) {
   const F = FA(), q = U.opQ.trim().toLowerCase(), l = sorted().filter(o => F.includes(o.acc) && (!U.opT || o.type === U.opT) && (!U.opY || o.date.startsWith(U.opY)) && (!q || `${o.asset ? A(o.asset).name + ' ' + A(o.asset).ticker : ''} ${TYPES[o.type]} ${o.note || ''}`.toLowerCase().includes(q))).reverse();
@@ -724,7 +726,7 @@ function lire(rows) {
   saveM(); noms = null;
   codes = Object.keys(m).filter(k => !/^(CURRENCY|INDEX)/.test(k)); return m;
 }
-const readSheet = (id, q = 'range=A1:H600', f = lire) => {
+const readSheet = (id, q = 'range=A1:H820', f = lire) => {
   return new Promise((ok, ko) => {
     const cb = '__cours' + ++jp, s = document.createElement('script'), end = (g, v) => { clearTimeout(tm); s.remove(); window[cb] = () => { }; g(v); }, tm = setTimeout(() => end(ko, new Error('délai')), 15000);
     window[cb] = d => d && d.status !== 'error' && d.table ? end(ok, f(d.table.rows)) : end(ko, new Error('accès'));
@@ -827,7 +829,7 @@ function theme() { const t = S.settings.theme, d = t === 'dark' || (t !== 'light
 
 /* ---------- évènements ---------- */
 const ACT = {
-  ...ACT_SYNC,
+  ...ACT_SYNC, ...ACT_SCR,
   simu: openSimu, simup: v => { $('[data-form=simu]', dlg).qty.value = inp(+(SI.qty * v).toFixed(8)); dessineSimu(); }, resultats: openResultats, an: v => { U.an = v; render(); },
   aller: v => { const n = document.getElementById(v); if (!n) return; if (n.tagName === 'DETAILS') n.open = true; n.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); },
   comparer: ouvreComparer, cmpp: v => { U.cmpp = v; render(); },
@@ -856,7 +858,7 @@ document.addEventListener('click', e => {
   const n = e.target.closest('[data-act]'); if (!n) return; hideTip(); if (n.dataset.act === 'close' && n.tagName === 'A') { dlg.close(); return; } ACT[n.dataset.act]?.(n.dataset.v);
 });
 const FORMS = {
-  cle: formSync,
+  cle: formSync, lister: formLister,
   op: submitOp, simu: vendSimu,
   alerte: formAlerte,
   watch: f => {
@@ -912,4 +914,5 @@ load(); theme(); boutonDiscret(); save(false);
     if (!S.vide && Date.now() - last.crypto > .9 * MIN) refresh(false);
   };
   tick(); setInterval(tick, MIN); document.addEventListener('visibilitychange', tick);
+  setTimeout(() => { if (!S.vide) chargeSP(); }, 3000);
 });

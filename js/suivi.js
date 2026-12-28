@@ -88,7 +88,7 @@ const SECT = {
   Industrie: 'AI ALO MT EN FGR LR SGO SU DG AKE ELIS ERA NK NEX RXL SPIE VK VCT VRLA GET STF IDL SIE BAS DHL HON GE CAT DE UPS LIN VRT'
 };
 function ficheDe(t) {
-  const n = M[t]?.n || '', etf = /\bET[FC]\b|Trust/i.test(n), sym = t.split(':')[1];
+  const n = M[t]?.n || '', etf = !SP?.[t] && /\bET[FC]\b|Trust/i.test(n), sym = t.split(':')[1];
   const zone = etf ? (/world|monde/i.test(n) ? 'Monde' : /S&P|USA|US Tech|Nasdaq|Russell|Total Stock/i.test(n) ? 'USA' : /Em |Emerg|Asie|Inde|Chine|Japon/i.test(n) ? 'Asie' : /Euro|CAC/i.test(n) ? 'Europe' : '') : US.test(t) ? 'USA' : /^(TYO)/.test(t) ? 'Asie' : 'Europe';
   const US_AILLEURS = { 'NYSE:NVO': 'Europe', 'NASDAQ:ASML': 'Europe', 'NASDAQ:ARM': 'Europe', 'NYSE:SPOT': 'Europe', 'NYSE:RACE': 'Europe', 'NASDAQ:NXPI': 'Europe', 'NASDAQ:NBIS': 'Europe', 'NYSE:TSM': 'Asie', 'NYSE:BABA': 'Asie', 'NASDAQ:JD': 'Asie', 'NASDAQ:PDD': 'Asie', 'NASDAQ:BIDU': 'Asie', 'NYSE:SE': 'Asie', 'NASDAQ:GRAB': 'Asie', 'NYSE:INFY': 'Asie', 'NASDAQ:MELI': 'Amérique latine', 'NYSE:NU': 'Amérique latine' };
   return { ticker: t, cur: devise(t, 'EUR'), type: etf ? 'ETF' : 'Action', zone: US_AILLEURS[t] || zone, sector: etf ? 'ETF' : Object.keys(SECT).find(k => SECT[k].split(' ').includes(sym)) || '' };
@@ -174,11 +174,11 @@ function lireFond(rows) {
   return o;
 }
 /* Google donne ici une capitalisation dans une autre devise ou manifestement fausse : on n'affiche rien plutôt qu'un faux chiffre */
-const CAP_FAUX = new Set(['NYSE:TSM', 'NYSE:BABA', 'NASDAQ:JD', 'NASDAQ:BIDU', 'NYSE:INFY', 'NASDAQ:ASML', 'NYSE:RACE', 'NYSE:BLK', 'NYSE:PFE', 'NASDAQ:LIN']);
+const CAP_FAUX = new Set(['NYSE:TSM', 'NYSE:BABA', 'NASDAQ:JD', 'NASDAQ:BIDU', 'NYSE:INFY', 'NASDAQ:ASML', 'NYSE:RACE', 'NYSE:BLK']);
 function valo(t) {
-  const m = M[t] || {}, f = S.fond?.[t] || null, p = coursEUR(t), x = taux(t), k = PLACE[t.split(':')[0]]?.[1] || 1, fx = c => c === 'EUR' ? 1 : c === 'USD' ? S.fx.p : M['CURRENCY:EUR' + c]?.p;
-  const cap = f?.a && p ? f.a * 1e6 * p : m.k > 0 && x && !CAP_FAUX.has(t) ? m.k * k / x : null, fcf = f?.f != null && fx(f.cur) ? f.f * 1e6 / fx(f.cur) : null;
-  return { pe: m.e > 0 ? m.e : null, cap, pf: cap && fcf > 0 ? cap / fcf : null, neg: fcf != null && fcf <= 0, roce: f?.r ?? null, f };
+  const m = M[t] || {}, f = fondDe(t), nb = f?.a || SP?.[t]?.f.a, p = coursEUR(t), x = taux(t), k = PLACE[t.split(':')[0]]?.[1] || 1, fx = c => c === 'EUR' ? 1 : c === 'USD' ? S.fx.p : M['CURRENCY:EUR' + c]?.p;
+  const cap = nb && p ? nb * 1e6 * p : m.k > 0 && x && !CAP_FAUX.has(t) ? m.k * k / x : null, fcf = f?.f != null && fx(f.cur) ? f.f * 1e6 / fx(f.cur) : null;
+  return { pe: peDe(t), cap, pf: cap && fcf > 0 ? cap / fcf : null, neg: fcf != null && fcf <= 0, roce: f?.r ?? null, f };
 }
 const grand = v => v == null ? '–' : v >= 1e11 ? `${clean(N0.format(v / 1e9))}\u00a0Md\u00a0€` : v >= 1e9 ? `${clean(N1.format(v / 1e9))}\u00a0Md\u00a0€` : `${clean(N0.format(v / 1e6))}\u00a0M\u00a0€`;
 function ratios(t) {

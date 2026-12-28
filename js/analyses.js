@@ -11,7 +11,7 @@ function lireAn(rows) {
 }
 function chargeLong() {
   if (enL) return enL; if (!feuille() || L.j === today() || Date.now() - essaiL < 6e5) return Promise.resolve(false); essaiL = Date.now();
-  return enL = Promise.all([readSheet(feuille(), 'sheet=Annees&range=A1:M601', lireAn).catch(() => null), readSheet(feuille(), 'sheet=Reference&range=A1:B2', lireHisto).catch(() => null)]).then(([a, r]) => {
+  return enL = Promise.all([readSheet(feuille(), 'sheet=Annees&range=A1:M821', lireAn).catch(() => null), readSheet(feuille(), 'sheet=Reference&range=A1:B2', lireHisto).catch(() => null)]).then(([a, r]) => {
     const s = r?.[REF]; enL = null; if (!a && !s) return false; if (a) L.an = a; if (s?.length > 1) L.ref = s; if (a && s) L.j = today();
     try { localStorage.setItem(KEY_L, JSON.stringify(L)); } catch (e) { } return true;
   });
