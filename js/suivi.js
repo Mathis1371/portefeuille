@@ -6,6 +6,9 @@ const saveM = () => { try { localStorage.setItem(KEY_M, JSON.stringify(M)); } ca
 const NOMS = {
   'EPA:AI': 'Air Liquide', 'EPA:ML': 'Michelin', 'EPA:MC': 'LVMH', 'EPA:RMS': 'Hermès', 'EPA:SGO': 'Saint-Gobain', 'EPA:OR': "L'Oréal", 'EPA:GTT': 'GTT', 'EPA:ADP': 'Aéroports de Paris', 'EPA:GLE': 'Société Générale', 'EPA:ACA': 'Crédit Agricole', 'EPA:TFI': 'TF1', 'EPA:MMT': 'M6', 'EPA:BB': 'Bic',
   'ETR:MUV2': 'Munich Re', 'ETR:BMW': 'BMW', 'ETR:VOW3': 'Volkswagen', 'BME:ITX': 'Inditex', 'BME:BBVA': 'BBVA', 'NASDAQ:GOOGL': 'Google', 'NASDAQ:GOOG': 'Alphabet (classe C)', 'NASDAQ:MDLZ': 'Mondelez', 'NASDAQ:MSTR': 'Strategy', 'NYSE:TSM': 'TSMC', 'NYSE:XOM': 'ExxonMobil', 'NYSE:IBM': 'IBM', 'NYSE:ABBV': 'AbbVie', 'SWX:NESN': 'Nestlé',
+  'EPA:CDI': 'Christian Dior', 'BIT:G': 'Generali', 'ETR:ENR': 'Siemens Energy', 'ETR:SHL': 'Siemens Healthineers', 'ETR:MRK': 'Merck KGaA', 'ETR:DB1': 'Deutsche Börse', 'ETR:EOAN': 'E.ON', 'ETR:RWE': 'RWE', 'ETR:P911': 'Porsche', 'BME:CABK': 'CaixaBank', 'BME:ELE': 'Endesa', 'EBR:ARGX': 'argenx', 'HEL:NOKIA': 'Nokia', 'CPH:DSV': 'DSV', 'NYSE:EQNR': 'Equinor',
+  'STO:INVE-B': 'Investor AB', 'STO:ATCO-A': 'Atlas Copco', 'STO:VOLV-B': 'Volvo (camions)', 'STO:NDA-SE': 'Nordea', 'SWX:RO': 'Roche', 'SWX:NOVN': 'Novartis', 'SWX:ABBN': 'ABB', 'SWX:UBSG': 'UBS', 'SWX:ZURN': 'Zurich Insurance', 'SWX:CFR': 'Richemont', 'SWX:LONN': 'Lonza', 'SWX:SREN': 'Swiss Re', 'SWX:GALD': 'Galderma', 'SWX:HOLN': 'Holcim',
+  'LON:SHEL': 'Shell', 'LON:AZN': 'AstraZeneca', 'LON:HSBA': 'HSBC', 'LON:RR': 'Rolls-Royce', 'LON:RIO': 'Rio Tinto', 'LON:BATS': 'British American Tobacco', 'LON:BP': 'BP', 'LON:GSK': 'GSK', 'LON:NG': 'National Grid', 'LON:BA': 'BAE Systems', 'LON:REL': 'RELX', 'LON:BARC': 'Barclays', 'LON:LLOY': 'Lloyds', 'LON:LSEG': 'London Stock Exchange', 'LON:CPG': 'Compass', 'LON:NWG': 'NatWest', 'LON:DGE': 'Diageo', 'LON:GLEN': 'Glencore', 'LON:STAN': 'Standard Chartered', 'LON:CCEP': 'Coca-Cola Europacific',
   'EPA:CL2': 'Amundi Leveraged MSCI USA x2', 'EPA:ESE': 'SP500 BNP', 'EPA:ETZ': 'STOXX Europe 600 BNP'
 };
 const SURNOMS = { excelixis: 'NASDAQ:EXEL', monolithicps: 'NASDAQ:MPWR', adp: 'NASDAQ:ADP', alphabet: 'NASDAQ:GOOGL', facebook: 'NASDAQ:META', totalenergies: 'EPA:TTE', total: 'EPA:TTE' };
@@ -20,8 +23,8 @@ function trouve(s, strict) {
   const l = noms ||= cotes().map(t => [t, norme(nomCote(t))]); return (l.find(([, x]) => x === n) || (!strict && n.length > 3 && l.find(([, x]) => x.startsWith(n))) || [null])[0];
 }
 /* tout s'affiche en euros : combien d'unités de la devise de cotation pour 1 euro */
-const PLACE = { SWX: ['CHF'], STO: ['SEK'], TYO: ['JPY'], LON: ['GBP', 100], CPH: ['DKK'] };
-const taux = t => { if (t.startsWith('CRYPTO:') || EU.test(t)) return 1; if (US.test(t)) return S.fx.p; const [d, k = 1] = PLACE[t.split(':')[0]] || [], x = M['CURRENCY:EUR' + d]; return x ? x.p * k : null; };
+const PLACE = { SWX: ['CHF'], STO: ['SEK'], TYO: ['JPY'], LON: ['GBP', 100], CPH: ['DKK'], 'LON:CPG': ['USD'] }, place = t => PLACE[t] || PLACE[t.split(':')[0]];
+const taux = t => { if (t.startsWith('CRYPTO:') || EU.test(t)) return 1; if (US.test(t)) return S.fx.p; const [d, k = 1] = place(t) || [], x = M['CURRENCY:EUR' + d]; return x ? x.p * k : null; };
 const enEUR = (v, t) => { const x = taux(t); return v > 0 && x > 0 ? v / x : null; };
 const coursEUR = t => enEUR(M[t]?.p, t);
 const cle = i => A(i).type === 'Crypto' ? 'CRYPTO:' + A(i).ticker : (A(i).ticker || '').toUpperCase();
@@ -87,11 +90,18 @@ const SECT = {
   Consommation: 'OR BN CA RI RCO SK BB BVI EDEN AC SW TRI FDJU FNAC UNA HEIA AD ADS ITX ABI NESN EVO AMZN COST PEP SBUX MNST MDLZ LULU MELI PDD JD PG KO HD MCD NKE LOW TGT WMT PM MO CMG BABA ABNB BKNG MAR',
   Industrie: 'AI ALO MT EN FGR LR SGO SU DG AKE ELIS ERA NK NEX RXL SPIE VK VCT VRLA GET STF IDL SIE BAS DHL HON GE CAT DE UPS LIN VRT'
 };
+/* mêmes secteurs, pour les codes dont les lettres servent à une autre société ailleurs */
+const SECT2 = {
+  Télécoms: 'ETR:DTE EPA:ORA', Technologie: 'HEL:NOKIA NYSE:SPOT', Santé: 'EBR:ARGX ETR:MRK ETR:SHL LON:AZN LON:GSK SWX:RO SWX:NOVN SWX:LONN SWX:GALD',
+  Finance: 'BME:SAN STO:INVE-B BME:CABK BIT:G ETR:DB1 STO:NDA-SE LON:HSBA LON:BARC LON:LLOY LON:LSEG LON:NWG LON:STAN SWX:UBSG SWX:ZURN SWX:SREN', Luxe: 'EPA:CDI SWX:CFR', Automobile: 'ETR:P911',
+  Energie: 'ETR:ENR ETR:EOAN ETR:RWE LON:SHEL LON:BP LON:NG NYSE:EQNR BME:ELE', 'Aérospatial/Défense': 'LON:RR LON:BA',
+  Consommation: 'LON:BATS LON:CPG LON:DGE LON:CCEP', Industrie: 'STO:ATCO-A STO:VOLV-B LON:RIO LON:REL LON:GLEN SWX:ABBN SWX:HOLN CPH:DSV'
+};
 function ficheDe(t) {
   const n = M[t]?.n || '', etf = !SP?.[t] && /\bET[FC]\b|Trust/i.test(n), sym = t.split(':')[1];
   const zone = etf ? (/world|monde/i.test(n) ? 'Monde' : /S&P|USA|US Tech|Nasdaq|Russell|Total Stock/i.test(n) ? 'USA' : /Em |Emerg|Asie|Inde|Chine|Japon/i.test(n) ? 'Asie' : /Euro|CAC/i.test(n) ? 'Europe' : '') : US.test(t) ? 'USA' : /^(TYO)/.test(t) ? 'Asie' : 'Europe';
-  const US_AILLEURS = { 'NYSE:NVO': 'Europe', 'NASDAQ:ASML': 'Europe', 'NASDAQ:ARM': 'Europe', 'NYSE:SPOT': 'Europe', 'NYSE:RACE': 'Europe', 'NASDAQ:NXPI': 'Europe', 'NASDAQ:NBIS': 'Europe', 'NYSE:TSM': 'Asie', 'NYSE:BABA': 'Asie', 'NASDAQ:JD': 'Asie', 'NASDAQ:PDD': 'Asie', 'NASDAQ:BIDU': 'Asie', 'NYSE:SE': 'Asie', 'NASDAQ:GRAB': 'Asie', 'NYSE:INFY': 'Asie', 'NASDAQ:MELI': 'Amérique latine', 'NYSE:NU': 'Amérique latine' };
-  return { ticker: t, cur: devise(t, 'EUR'), type: etf ? 'ETF' : 'Action', zone: US_AILLEURS[t] || zone, sector: etf ? 'ETF' : Object.keys(SECT).find(k => SECT[k].split(' ').includes(sym)) || '' };
+  const US_AILLEURS = { 'NYSE:NVO': 'Europe', 'NASDAQ:ASML': 'Europe', 'NASDAQ:ARM': 'Europe', 'NYSE:SPOT': 'Europe', 'NYSE:EQNR': 'Europe', 'NYSE:RACE': 'Europe', 'NASDAQ:NXPI': 'Europe', 'NASDAQ:NBIS': 'Europe', 'NYSE:TSM': 'Asie', 'NYSE:BABA': 'Asie', 'NASDAQ:JD': 'Asie', 'NASDAQ:PDD': 'Asie', 'NASDAQ:BIDU': 'Asie', 'NYSE:SE': 'Asie', 'NASDAQ:GRAB': 'Asie', 'NYSE:INFY': 'Asie', 'NASDAQ:MELI': 'Amérique latine', 'NYSE:NU': 'Amérique latine' };
+  return { ticker: t, cur: devise(t, 'EUR'), type: etf ? 'ETF' : 'Action', zone: US_AILLEURS[t] || zone, sector: etf ? 'ETF' : Object.keys(SECT2).find(k => SECT2[k].split(' ').includes(t)) || Object.keys(SECT).find(k => SECT[k].split(' ').includes(sym)) || '' };
 }
 /* cours du jour en euros proposé dans le formulaire ; ne remplace jamais un prix saisi */
 function prixAuto() {
@@ -141,7 +151,7 @@ async function clore(m) {
   const s = S.snaps[m] ||= { v: {}, idx: {} }, P0 = S.prices, F0 = S.fx, t = new Date(finMois(m) - 1).toISOString();
   try {
     S.fx = { p: q['CURRENCY:EURUSD'] || F0.p, t }; S.prices = { ...P0 };
-    for (const i in S.assets) { const a = A(i), k = (a.ticker || '').toUpperCase(), x = a.type === 'Crypto' ? c[CG[a.ticker]] : US.test(k) ? q[k] : q[k] && (EU.test(k) ? q[k] : (d => d && q['CURRENCY:EUR' + d[0]] ? q[k] / (q['CURRENCY:EUR' + d[0]] * (d[1] || 1)) : null)(PLACE[k.split(':')[0]])); if (x) S.prices[i] = { p: x, t, src: 'fin de mois' }; }
+    for (const i in S.assets) { const a = A(i), k = (a.ticker || '').toUpperCase(), x = a.type === 'Crypto' ? c[CG[a.ticker]] : US.test(k) ? q[k] : q[k] && (EU.test(k) ? q[k] : (d => d && q['CURRENCY:EUR' + d[0]] ? q[k] / (q['CURRENCY:EUR' + d[0]] * (d[1] || 1)) : null)(place(k))); if (x) S.prices[i] = { p: x, t, src: 'fin de mois' }; }
     const b = book(ops()); s.v = {}; s.c = {};
     for (const a of ALL) { const z = totals([a], b); if (Math.abs(z.value) > .004 || z.paid) s.v[a] = +z.value.toFixed(4); }
     for (const p of b.list) if (p.qty) { const k = p.acc + '|' + A(p.asset).type; s.c[k] = +((s.c[k] || 0) + p.value).toFixed(4); }
@@ -176,7 +186,7 @@ function lireFond(rows) {
 /* Google donne ici une capitalisation dans une autre devise ou manifestement fausse : on n'affiche rien plutôt qu'un faux chiffre */
 const CAP_FAUX = new Set(['NYSE:TSM', 'NYSE:BABA', 'NASDAQ:JD', 'NASDAQ:BIDU', 'NYSE:INFY', 'NASDAQ:ASML', 'NYSE:RACE', 'NYSE:BLK']);
 function valo(t) {
-  const m = M[t] || {}, f = fondDe(t), nb = f?.a || SP?.[t]?.f.a, p = coursEUR(t), x = taux(t), k = PLACE[t.split(':')[0]]?.[1] || 1, fx = c => c === 'EUR' ? 1 : c === 'USD' ? S.fx.p : M['CURRENCY:EUR' + c]?.p;
+  const m = M[t] || {}, f = fondDe(t), nb = f?.a || SP?.[t]?.f.a, p = coursEUR(t), x = taux(t), k = place(t)?.[1] || 1, fx = c => c === 'EUR' ? 1 : c === 'USD' ? S.fx.p : M['CURRENCY:EUR' + c]?.p;
   const cap = nb && p ? nb * 1e6 * p : m.k > 0 && x && !CAP_FAUX.has(t) ? m.k * k / x : null, fcf = f?.f != null && fx(f.cur) ? f.f * 1e6 / fx(f.cur) : null;
   return { pe: peDe(t), cap, pf: cap && fcf > 0 ? cap / fcf : null, neg: fcf != null && fcf <= 0, roce: f?.r ?? null, f };
 }

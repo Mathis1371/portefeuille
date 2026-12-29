@@ -20,7 +20,8 @@ const chargeSP = () => enSP ||= new Promise(ok => { const s = document.createEle
 /* chiffres suivis à la main d'abord, comptes du S&P 500 sinon */
 const crois = t => FI.c?.[t] || SP?.[t]?.c || null, fondDe = t => S.fond?.[t] || SP?.[t]?.f || null;
 /* Google laisse parfois le P/E vide : on le calcule alors avec le dernier bénéfice par action */
-const peDe = t => { const m = M[t], b = SP?.[t]?.c.b[0]; return m?.e > 0 ? m.e : m?.p && m.e == null && b > 0 ? m.p / b : null; };
+const peDe = t => { const m = M[t], b = SP?.[t]?.c.b[0]; if (m?.e > 0) return m.e; if (!m?.p || m.e != null) return null; if (b > 0) return m.p / b;
+  const c = S.fond?.[t]?.cur, x = c === 'EUR' ? 1 : c && M['CURRENCY:EUR' + c]?.p, a = FI.c?.[t]?.b[0], p = coursEUR(t); return !US.test(t) && x && a > 0 && p ? p * x / a : null; };
 function lireTQ(rows) {
   if (rows[0]?.c[0]?.v !== 'Code') throw new Error('onglet'); const o = {};
   for (const { c } of rows.slice(1)) { const t = String(c[0]?.v || '').trim().toUpperCase(); if (t) o[t] = Array.from({ length: 15 }, (_, i) => { const v = c[i + 1]?.v; return typeof v === 'number' ? v : null; }); }
@@ -28,7 +29,7 @@ function lireTQ(rows) {
 }
 function chargeTQ() {
   if (enTQ) return enTQ; if (!feuille() || TQ.v && Date.now() - TQ.t < 216e5 && TQ.j === today() || Date.now() - essaiTQ < 6e4) return Promise.resolve(false); essaiTQ = Date.now();
-  return enTQ = readSheet(feuille(), 'sheet=Screener&range=A1:P821', lireTQ).then(v => { TQ = { t: Date.now(), j: today(), v }; try { localStorage.setItem(KEY_SCR, JSON.stringify(TQ)); } catch (e) { } return true; }).catch(() => false).finally(() => { enTQ = null; });
+  return enTQ = readSheet(feuille(), 'sheet=Screener&range=A1:P901', lireTQ).then(v => { TQ = { t: Date.now(), j: today(), v }; try { localStorage.setItem(KEY_SCR, JSON.stringify(TQ)); } catch (e) { } return true; }).catch(() => false).finally(() => { enTQ = null; });
 }
 
 /* ---------- critères ---------- */
@@ -342,7 +343,7 @@ const listesHTML = (i, s) => { const w = S.watch[i], gs = w.groups.filter(g => g
 const secteurListe = t => ficheDe(t).sector || LISTE_DE[SP?.[t]?.s] || SP?.[t]?.s || '';
 function openLister(t) {
   const i = Math.max(0, S.watch.findIndex(w => new RegExp(US.test(t) ? 'cto|us' : 'pea|eur', 'i').test(w.name)));
-  open(`${head(`Ajouter ${esc(nomListe(t))}`, '<p class="muted">Elle apparaîtra dans ta Watchlist, et ses points seront écrits à la relecture du samedi.</p>')}<form class="db" data-form="lister" data-v="${esc(t)}"><div class="grid"><label class="f f6"><span>Liste</span><select name="w">${S.watch.map((w, j) => `<option value="${j}"${i === j ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label><div class="f f6" id="lsec">${listesHTML(i, secteurListe(t))}</div></div><div class="df"><button type="button" class="btn soft" data-act="cote" data-v="${esc(t)}">Retour à la fiche</button><button class="btn main">Ajouter</button></div></form>`);
+  open(`${head(`Ajouter ${esc(nomListe(t))}`, '<p class="muted">Elle apparaîtra dans ta Watchlist, et ses points seront ' + (FI.a?.[t] ? 'relus chaque samedi' : 'écrits à la relecture du samedi') + '.</p>')}<form class="db" data-form="lister" data-v="${esc(t)}"><div class="grid"><label class="f f6"><span>Liste</span><select name="w">${S.watch.map((w, j) => `<option value="${j}"${i === j ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label><div class="f f6" id="lsec">${listesHTML(i, secteurListe(t))}</div></div><div class="df"><button type="button" class="btn soft" data-act="cote" data-v="${esc(t)}">Retour à la fiche</button><button class="btn main">Ajouter</button></div></form>`);
   $('[name=w]', dlg).onchange = e => { $('#lsec', dlg).innerHTML = listesHTML(+e.target.value, secteurListe(t)); };
 }
 function formLister(f) {

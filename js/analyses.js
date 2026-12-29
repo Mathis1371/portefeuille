@@ -11,7 +11,7 @@ function lireAn(rows) {
 }
 function chargeLong() {
   if (enL) return enL; if (!feuille() || L.j === today() || Date.now() - essaiL < 6e5) return Promise.resolve(false); essaiL = Date.now();
-  return enL = Promise.all([readSheet(feuille(), 'sheet=Annees&range=A1:M821', lireAn).catch(() => null), readSheet(feuille(), 'sheet=Reference&range=A1:B2', lireHisto).catch(() => null)]).then(([a, r]) => {
+  return enL = Promise.all([readSheet(feuille(), 'sheet=Annees&range=A1:M901', lireAn).catch(() => null), readSheet(feuille(), 'sheet=Reference&range=A1:B2', lireHisto).catch(() => null)]).then(([a, r]) => {
     const s = r?.[REF]; enL = null; if (!a && !s) return false; if (a) L.an = a; if (s?.length > 1) L.ref = s; if (a && s) L.j = today();
     try { localStorage.setItem(KEY_L, JSON.stringify(L)); } catch (e) { } return true;
   });
@@ -31,7 +31,7 @@ const finHisto = (t, y) => { const f = jourN(Date.UTC(+y, 11, 31)), m = M[t]; if
 const prixAn = (id, y) => prixOff(id, y) ?? finHisto(codeLong(id), y);
 function prixOff(id, y) {
   const a = A(id), n = L.an || {}; if (a.type === 'Crypto') return { BTC: idxAt('btc', y + '-12') ?? n['CURRENCY:BTCEUR']?.[y], ETH: idxAt('eth', y + '-12') ?? n['CURRENCY:ETHEUR']?.[y] }[a.ticker] ?? null;
-  const t = codeLong(id), p = n[t]?.[y], d = deviseH(t), x = d ? n[d]?.[y] : 1; return p && x ? p / x / (PLACE[t.split(':')[0]]?.[1] || 1) : null;
+  const t = codeLong(id), p = n[t]?.[y], d = deviseH(t), x = d ? n[d]?.[y] : 1; return p && x ? p / x / (place(t)?.[1] || 1) : null;
 }
 /* gain de chaque placement sur une année : valeur de fin, moins valeur de début, moins achats, plus ventes et dividendes */
 function gainsAn(F, y) {

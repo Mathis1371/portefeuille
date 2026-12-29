@@ -34,7 +34,7 @@ function lireAvis(rows) {
 }
 function chargeFiches(manual) {
   if (enF) return enF; if (!feuille() || Date.now() - essaiF < 6e4 || !manual && Date.now() - (FI.t || 0) < 216e5) return Promise.resolve(false); essaiF = Date.now();
-  return enF = Promise.all([readSheet(feuille(), 'sheet=Croissance&range=A1:K400', lireCrois).catch(() => null), readSheet(feuille(), 'sheet=Avis&range=A1:E400', lireAvis).catch(() => null)]).then(([c, a]) => {
+  return enF = Promise.all([readSheet(feuille(), 'sheet=Croissance&range=A1:K500', lireCrois).catch(() => null), readSheet(feuille(), 'sheet=Avis&range=A1:E800', lireAvis).catch(() => null)]).then(([c, a]) => {
     enF = null; if (!c && !a) return false; if (c) FI.c = c; if (a) FI.a = a; if (c && a) FI.t = Date.now();
     try { localStorage.setItem(KEY_FI, JSON.stringify(FI)); } catch (e) { } return true;
   });
@@ -129,13 +129,20 @@ function remplitFiche(t) {
 }
 function suiteFiche(t) { FO = t; remplitFiche(t); const q = chargeFiches(); if (enF) { remplitFiche(t); q.then(() => { if (FO === t && dlg.open) remplitFiche(t); }); } }
 
+/* ---------- actions européennes : toutes celles dont l'analyse est écrite, de la plus grosse à la plus petite ---------- */
+const europeennes = () => Object.keys(FI.a || {}).filter(t => M[t]?.p && !SP?.[t] && ficheDe(t).zone === 'Europe' && ficheDe(t).type === 'Action').map(t => [t, valo(t).cap || 0]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+function openEurope() {
+  const l = europeennes(); if (!l.length) { chargeFiches(true).then(ok => ok && europeennes().length && openEurope()); return; }
+  open(`${head('Actions européennes', `<p class="muted">${l.length} sociétés, de la plus grosse à la plus petite. Touche un nom pour voir ses chiffres, ses points positifs et négatifs.</p>`)}<div class="db"><div class="board"><div class="flat"><ul>${l.map(t => `<li><span class="wn"><button class="lk" data-act="cote" data-v="${esc(t)}">${esc(nomCote(t))}</button><span class="sub">${[ficheDe(t).sector, grand(valo(t).cap)].filter(x => x && x !== '–').join(', ')}</span></span><span class="wp">${prixE(coursEUR(t))}<span class="sub ${clsV(M[t].c)}">${varPct(M[t].c)}</span></span></li>`).join('')}</ul></div></div></div>`, true);
+}
+
 /* ---------- comparer deux actions ---------- */
 let CP = null; try { CP = JSON.parse(localStorage.getItem(KEY_DUEL)); } catch (e) { }
 function choixCmp() {
   const vu = new Set(), g = [], mets = (n, l) => { const r = l.filter(t => t && M[t]?.p && ficheDe(t).type === 'Action' && !vu.has(t) && vu.add(t)).sort((a, b) => nomCle(a).localeCompare(nomCle(b), 'fr')); if (r.length) g.push([n, r]); };
   mets('Tes actions', held(book()).sort((a, b) => b.value - a.value).map(p => p.asset).filter(i => A(i).type === 'Action').map(cle));
   for (const w of S.watch) mets(w.name, w.groups.flatMap(x => x.items).map(n => trouve(n)));
-  mets('Déjà vendues', Object.keys(S.assets).filter(i => A(i).type === 'Action').map(cle)); if (SP) mets('Autres actions du S&P 500', Object.keys(SP)); return g;
+  mets('Déjà vendues', Object.keys(S.assets).filter(i => A(i).type === 'Action').map(cle)); if (SP) mets('Autres actions du S&P 500', Object.keys(SP)); mets('Autres actions européennes', europeennes()); return g;
 }
 /* la voisine proposée : même secteur si possible */
 const voisine = (t, l) => { const s = ficheDe(t).sector; return l.find(x => x !== t && s && ficheDe(x).sector === s) || l.find(x => x !== t); };

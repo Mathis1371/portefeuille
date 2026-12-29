@@ -12,7 +12,7 @@ const noteOp = o => discret ? (o.note || '').replace(/[\d\s\u00a0\u202f.,]*\d[\s
 const KEY_H = 'portefeuille.histo', essais = {};
 let H = {}; try { H = JSON.parse(localStorage.getItem(KEY_H)) || {}; } catch (e) { }
 const jourN = t => Math.floor(t / 864e5), dateN = n => new Date(n * 864e5).toISOString().slice(0, 10);
-const deviseH = t => US.test(t) ? 'CURRENCY:EURUSD' : PLACE[t.split(':')[0]] ? 'CURRENCY:EUR' + PLACE[t.split(':')[0]][0] : null;
+const deviseH = t => US.test(t) ? 'CURRENCY:EURUSD' : place(t) ? 'CURRENCY:EUR' + place(t)[0] : null;
 function lireHisto(rows) {
   const o = {}; for (const { c } of rows) { const t = String(c[0]?.v || '').toUpperCase(), s = c[1]?.v; if (t && typeof s === 'string' && s.includes(':')) o[t] = s.split(';').map(x => x.split(':').map(Number)).filter(x => x[0] > 0 && x[1] > 0).map(([d, p]) => [d - 25569, p]); }
   return o;
@@ -37,7 +37,7 @@ async function chargeHisto(l) {
 }
 /* en euros, au taux de chaque semaine, terminé par le cours actuel */
 function serieEUR(t) {
-  const h = H[t]?.v; if (!h) return []; const c = deviseH(t), x = c ? H[c]?.v : null, k = PLACE[t.split(':')[0]]?.[1] || 1, n = jourN(Date.now()); if (c && !x) return [];
+  const h = H[t]?.v; if (!h) return []; const c = deviseH(t), x = c ? H[c]?.v : null, k = place(t)?.[1] || 1, n = jourN(Date.now()); if (c && !x) return [];
   let i = 0; const r = h.filter(p => p[0] < n).map(([d, p]) => { if (!c) return [d, p]; while (i < x.length - 1 && x[i + 1][0] <= d) i++; return [d, p / x[i][1] / k]; }), a = coursEUR(t); if (a) r.push([n, a]); return r;
 }
 /* les titres détenus, en arrière-plan : pour les mini-courbes */
