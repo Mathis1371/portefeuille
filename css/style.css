@@ -648,13 +648,83 @@ dialog.side:has(.scht){width:min(720px,100vw)}
 .curs input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:var(--sheet);border:2px solid var(--brand);cursor:grab}
 .curs input:focus-visible{outline:0}.curs input:focus-visible::-webkit-slider-thumb{outline:2px solid var(--brand);outline-offset:2px}
 .bouts{display:flex;justify-content:space-between;font-size:12.5px;color:var(--faint);margin-top:4px}.regl .note{margin:8px 0 0;font-size:13.5px}
-.face{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13.5px}.face .muted{margin-right:4px}.face button{min-height:32px;padding:4px 11px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}.face [aria-pressed=true]{background:var(--wash);border-color:var(--brand);color:var(--ink);font-weight:600}
+.versus{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:13.5px}.versus .muted{margin-right:4px}.versus button{min-height:32px;padding:4px 11px;border:1px solid var(--line);border-radius:8px;color:var(--muted)}.versus [aria-pressed=true]{background:var(--wash);border-color:var(--brand);color:var(--ink);font-weight:600}
 @media(max-width:720px){
   .scgr{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-24px;padding-inline:24px}.scgr::-webkit-scrollbar{display:none}.scgr button{flex:none;min-height:38px}
   .scl{grid-template-columns:minmax(0,1fr) 78px 78px;gap:6px}.seul .scl{grid-template-columns:1fr 1fr}.seul .scl select{grid-column:1/-1}.scm1 input{padding-inline:5px}.scl .nom{grid-column:1/-1}.scl .nom button{min-height:30px}
   .curs{height:84px}.bar{bottom:30px}.rail{bottom:14px}.curs input{height:30px;left:-15px;right:-15px;width:calc(100% + 30px)}.curs{margin-inline:15px}
   .curs input::-webkit-slider-runnable-track{height:30px}.curs input::-webkit-slider-thumb{width:30px;height:30px}.curs input::-moz-range-thumb{width:30px;height:30px}
-  .face button{min-height:38px}.face .muted{flex-basis:100%}.puces .puce button{min-height:38px}.scx label{min-height:40px}.mes .rech button{min-height:38px}
+  .versus button{min-height:38px}.versus .muted{flex-basis:100%}.puces .puce button{min-height:38px}.scx label{min-height:40px}.mes .rech button{min-height:38px}
 }
 /* titres sur deux lignes plutôt qu'un tableau coupé */
 .sct th.num{white-space:normal}.sct th.num button{white-space:normal;text-align:right;line-height:1.25}.sct .mot{white-space:normal;min-width:74px}.sct th{vertical-align:bottom}
+
+/* v30 : finitions. Mêmes couleurs, même police, mêmes pages */
+:root{--ombre:0 1px 2px rgba(16,56,45,.05),0 10px 24px -18px rgba(16,56,45,.22)}
+:root[data-theme=dark]{--ombre:none}
+::selection{background:color-mix(in srgb,var(--btn) 55%,transparent)}
+::placeholder{color:var(--faint);opacity:1}
+/* un seul arrondi pour tout ce qui se touche, un autre pour les cartes */
+.btn,.ib,.nav a,.band .ghost,.leg label,.types span,.scgr button,input:not([type=checkbox],[type=range]),select,textarea{border-radius:9px}
+.seg{border-radius:10px}.seg button{border-radius:7px}
+.tip,.newa{border-radius:10px}
+#main :is(.stats,.block,.rep,.set),#main>.sheet,#main>div>.sheet,.valeurs button{box-shadow:var(--ombre)}
+:root[data-theme=dark] :is(#main,dialog) .seg button[aria-pressed=true]{background:var(--line)}
+input:not([type=checkbox],[type=range],[type=file]):focus-visible,select:focus-visible,textarea:focus-visible{outline-offset:-1px;border-radius:9px;border-color:var(--brand)}
+/* repère du zéro dans les barres de gains et de pertes */
+.src .axis u{position:absolute;top:-5px;bottom:-5px;width:1px;margin-left:-.5px;background:var(--faint);opacity:.55}
+/* à suivre : boutons de même largeur */
+.suivre .btn{min-width:92px}
+.ligne{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line2)}
+.ligne span{flex:1 1 260px;text-wrap:pretty}
+/* modifier et supprimer se font discrets tant que la ligne n'est pas survolée */
+@media(hover:hover){td.acts .ib{opacity:.4}tr:hover td.acts .ib,td.acts .ib:focus-visible{opacity:1}}
+#main .rep h3{margin:28px 0 8px}
+#main .rep summary+h3{margin-top:4px}
+/* réglages : des cartes, comme partout */
+#main .set{background:var(--sheet);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:0}
+#main .set+.set{margin-top:var(--pas)}
+.aide summary,.rep summary{list-style:none}
+.aide summary{display:flex;align-items:center;gap:8px;min-height:32px}
+.aide summary::-webkit-details-marker{display:none}
+.aide summary::before{content:"";width:7px;height:7px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);transition:transform .15s;margin:0 3px}
+.aide[open] summary::before{transform:rotate(45deg)}
+/* deux actions face à face : les barres prennent la place libre */
+@media(min-width:1021px){.evolue .plot.barres{height:205px}}
+/* watchlist : nom et prix sur la première ligne, le détail dessous */
+.intro{max-width:96ch;margin-bottom:22px}
+@media(min-width:721px){
+  #main .board,#main .board .flat ul{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+  #main .board{gap:28px 36px}
+  /* les secteurs se rangent en colonnes, sans trous */
+  #main .board:not(:has(.flat)){display:block;columns:3 330px;column-gap:36px;margin-bottom:-28px}
+  #main .board:not(:has(.flat))>div{break-inside:avoid;padding-bottom:28px}
+  #main .board .flat ul{gap:0 36px}
+  .board .wn .sub{white-space:normal;font-size:13px}
+  .board .wn .sub>span{display:inline-block}
+  .board .wn .sub>span+span::before{content:"· ";white-space:pre}
+  .board .wp .sub{font-size:13px}
+  .board .wp{min-width:86px}
+  .board li .lk{font-weight:600}
+  .mois{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 32px}
+}
+@media(min-width:1000px){.mois{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:721px) and (hover:hover){.board .wp{order:3}.board li .ib+.ib{margin:0 -4px 0 -8px}}
+@media(hover:hover){.board li [data-act=wdel]{opacity:0}.board li [data-act=alerte]:not(.set){opacity:.45}.board li:hover .ib,.board li .ib:focus-visible{opacity:1!important}}
+/* longs tableaux : les titres des colonnes restent visibles en descendant */
+@media(min-width:1200px){
+  .colle{overflow:clip}
+  .colle thead th{position:sticky;top:0;z-index:6;background:var(--sheet);border-bottom:0;box-shadow:inset 0 -1px 0 var(--line)}
+}
+@media(max-width:720px){
+  h2{font-size:20px}
+  .head{gap:10px 16px}
+  #main .head .seg{display:flex;flex:1 1 auto}
+  #main .head .seg button{flex:1 0 auto}
+  .filters.neuf :is(.btn){flex:1 1 0;padding-inline:8px;white-space:nowrap}
+  .suivre .btn{min-width:86px}
+  #main .set{padding:16px;gap:8px}
+  #main .set .row .btn{flex:1 1 auto}
+  .intro{margin-bottom:16px}
+}
+@media(min-width:721px) and (max-width:1020px){#main .filters .court{display:inline}#main .filters .long{display:none}}
